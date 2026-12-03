@@ -98,6 +98,21 @@ throw new Wire404Exception();                       // 404
 Any other exception → `500 { success: false, message: "Server error" }`; details go to the
 `errors` log only. Responses are compact JSON; `?pretty=1` indents.
 
+## Validating input
+
+Validate `$body` (and query parameters) with the **Validation** module, then use only what it
+returns. Invalid input throws the `422` above with one message per field:
+
+```php
+$data = $modules->get('Validation')->validate($body, [
+    'customer'    => 'required|page:template=customer',
+    'email'       => 'required|email',
+    'items.*.qty' => 'required|integer|min:1',
+]);
+```
+
+Rules, casting and conventions: `site/modules/Validation/AGENTS.md` and the `processwire-validation` skill.
+
 ## Example
 
 ```php

@@ -361,7 +361,7 @@ each documented in its own `AGENTS.md`:
 |-------------|------|------|
 | **Auth**    | All authentication: session login/logout (`/api/auth/*`), CSRF, CORS, API keys (`Authorization: Bearer`) and per-API login requirements. The other two call `Auth::authorizeApiRequest()` and have no auth settings of their own | `site/modules/Auth/AGENTS.md` |
 | **JsonApi** | Pages CRUD with every core field type (repeaters, files, images…), uploads, and template/field schema, at `/api/pw/` (`GET /api/pw/` lists all endpoints) | `site/modules/JsonApi/AGENTS.md` |
-| **ApiRouter** | Custom endpoints as PHP files: `site/api/…` → `/api/…` and `site/modules/{Module}/api/…` → `/api/{module-name}/…` (site wins on conflicts). `name.get.php` per method, `[id].php` for parameters. Discovered on Modules → Refresh | `site/modules/ApiRouter/AGENTS.md` |
+| **ApiRouter** | Custom endpoints as PHP files: `site/api/…` → `/api/…` and `site/modules/{Module}/api/…` → `/api/{module-name}/…` (site wins on conflicts). `name.get.php` per method, `[id].php` for parameters. Discovered on Modules → Refresh. Input is validated with the **Validation** module | `site/modules/ApiRouter/AGENTS.md`, `processwire-validation` skill |
 | **OpenApi** | One OpenAPI 3.1 spec for all of the above at `/api/openapi/` (typed schema per template), interactive docs (Scalar) at `/api/openapi/ui/`. Modules contribute with a `getOpenApi()` method | `site/modules/OpenApi/AGENTS.md` |
 | **Abilities** | Registry of abilities: named actions with a JSON Schema input, a permission and a handler, one file each in `site/abilities/` or `site/modules/{Module}/abilities/`. Run from PHP (`$abilities->run()`), REST (`/api/abilities/…`) and MCP | `site/modules/Abilities/AGENTS.md` |
 | **Mcp** | MCP server at `/api/mcp/` for site users (Claude, ChatGPT, …) with their personal API key. Tools: abilities with `'mcp' => true`, plus typed content tools (`find_article`, `create_article`, …) for templates with an `'mcp'` setting in their migration file | `site/modules/Mcp/AGENTS.md` |
@@ -415,6 +415,7 @@ follow Blueprint: they have their module class, their own files and docs (`AGENT
 | Utility module | Role | Docs |
 |---|---|---|
 | **Pdf** | PDFs from PHP/HTML templates with mPDF: `$modules->get('Pdf')->render('invoice', $data)`. Built-in `default`, `invoice`, `offer` templates; site templates in `site/pdf/`, module templates passed by path | `site/modules/Pdf/AGENTS.md`, `API.md`, `processwire-pdf` skill |
+| **Validation** | Input validation for ApiRouter endpoints with Laravel-style rules (somnambulist/validation): `$data = $modules->get('Validation')->validate($body, ['email' => 'required\|email'])`, 422 with errors per field when invalid. Adds `page:selector` and `unique:template,field`. Not for abilities (JSON Schema `input`) or JsonApi | `site/modules/Validation/AGENTS.md`, `API.md`, `processwire-validation` skill |
 
 ## Deployment
 

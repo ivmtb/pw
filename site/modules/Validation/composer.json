@@ -1,0 +1,9 @@
+{
+    "description": "Validation module dependencies. vendor/ is committed: after `composer update`, commit vendor/ too.",
+    "require": {
+        "somnambulist/validation": "^1.13"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}

@@ -76,7 +76,8 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
 - Custom endpoints are ApiRouter files: site-specific ones in `site/api/`, module ones in the
   module's `api/` folder. They return arrays (JSON). Start each with a docblock and add
   details in that folder's `_openapi.php` so they are documented in `/api/openapi/`.
-  See the `processwire-api-router` skill.
+  Validate their input with the `Validation` module. See the `processwire-api-router` and
+  `processwire-validation` skills.
 - Hooks are files: `site/hooks/{name}.php` or a module's `hooks/{name}.php`, one hook per file,
   attached by the `AutoloadHooks` module. See the `processwire-autoload-hooks` skill. Don't add hooks to `site/init.php`,
   `site/ready.php` or a module's `init()`/`ready()`.

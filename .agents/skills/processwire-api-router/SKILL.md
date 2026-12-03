@@ -1,6 +1,6 @@
 ---
 name: processwire-api-router
-description: Workflows for the ApiRouter module (site/modules/ApiRouter) that turns PHP files in site/api/ and in modules' api/ folders into endpoints under /api/. Use when adding, changing, overriding or documenting a custom API endpoint in this headless ProcessWire site, when an /api/ route returns 404/405 or the wrong file, or when changing ApiRouter itself and testing routing.
+description: Workflows for the ApiRouter module (site/modules/ApiRouter) that turns PHP files in site/api/ and in modules' api/ folders into endpoints under /api/. Use when adding, changing, overriding or documenting a custom API endpoint in this headless ProcessWire site, validating an endpoint's input (Validation module rules, 422 errors), when an /api/ route returns 404/405 or the wrong file, or when changing ApiRouter itself and testing routing.
 ---
 
 # ProcessWire ApiRouter workflows
@@ -49,13 +49,18 @@ $apiRouter->requirePermission('order-manage');
 $order = $pages->get('template=order, id=' . (int) $params['id']);
 if (!$order->id) throw new ApiRouterException('Order not found', 404);
 
-$status = $sanitizer->option($body['status'] ?? '', ['open', 'paid', 'shipped']);
-if (!$status) throw new ApiRouterException('Validation failed', 422, ['status' => 'Must be open, paid or shipped']);
+// Invalid input → 422 { errors: { status: "Must be one of: …" } }
+$data = $modules->get('Validation')->validate($body, [
+	'status' => 'required|in:open,paid,shipped',
+	'note'   => 'sometimes|string|max:500',
+]);
 
 $order->of(false);
-$order->setAndSave('order_status', $status);
+$order->order_status = $data['status'];
+if (array_key_exists('note', $data)) $order->order_note = $data['note'];
+$order->save();
 
-return ['id' => $order->id, 'status' => $status];
+return ['id' => $order->id, 'status' => $order->order_status];
 ```
 
 4. **Make it visible:** with `$config->debug` on it works immediately; otherwise run
@@ -67,7 +72,11 @@ return ['id' => $order->id, 'status' => $status];
 
 Rules:
 
-- Never trust input: sanitize `$body` / `$input` values (`$sanitizer->…`), cast IDs.
+- Never trust input: validate `$body` (and `$input->get` values) with the **Validation**
+  module first and use only the array it returns. It drops unknown fields, casts types
+  (`integer`, `numeric`, `boolean`, `page`) and fails with `422` per field. Rules, PATCH
+  (`sometimes`), `unique` on update, `page` selectors: the `processwire-validation` skill.
+  Cast `$params` IDs yourself (`(int) $params['id']`).
 - Access is not automatic: Auth only checks API key, login (if required for ApiRouter) and
   CSRF. Check page access yourself (`$page->viewable()`, `$page->editable()`) or use
   `requireLogin()` / `requirePermission()`. Prefer ProcessWire permissions over hard-coded roles.
