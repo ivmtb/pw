@@ -149,6 +149,14 @@ GET/HEAD/OPTIONS) made with a logged-in session: `/api/auth/logout/`, and all Js
 ApiRouter requests. Requests with a valid API key are exempt. Missing or invalid tokens
 get `403`. Use the token from the login response, or fetch a new one after logging in.
 
+**No caching.** Every API response (Auth's own endpoints and every API that calls
+`authorizeApiRequest()`) is sent with `Cache-Control: no-store, no-cache, must-revalidate,
+private`, replacing ProcessWire's session cache limiter, which lets browsers cache guest GETs
+for hours. Otherwise a token fetched before login came back from the browser cache after a
+reload, and every write failed with `Invalid or missing CSRF token`. An endpoint that should
+be cached sends its own `Cache-Control`. Office's `lib/api.ts` also fetches with
+`cache: "no-store"`.
+
 ## Public service methods
 
 Used by ApiRouter and JsonApi — not for endpoint files. API modules call only
@@ -157,7 +165,7 @@ Used by ApiRouter and JsonApi — not for endpoint files. API modules call only
 ```php
 $auth = wire('modules')->get('Auth');
 
-// Full pipeline: CORS headers → OPTIONS preflight (204) → API key → login → CSRF → request language.
+// Full pipeline: no-cache + CORS headers → OPTIONS preflight (204) → API key → login → CSRF → request language.
 // Returns false when it has already sent the response (204, 400, 401 or 403 JSON); the caller must stop.
 if(!$auth->authorizeApiRequest('JsonApi')) return;
 

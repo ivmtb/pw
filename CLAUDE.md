@@ -107,6 +107,11 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   take their number with `issue()` in the same transaction as the save, when the document is
   issued, not created. Never compute numbers with `max()` + 1. See
   `site/modules/Sequence/AGENTS.md` and the `processwire-sequence` skill.
+- A record's activity history (user notes, "Invoice 2026-00042 sent to…") goes through the
+  `PageActivityLog` module: `$page->addActivity($message)` on demand, read and add through
+  `/api/page-activity-log/{id}/`, shown in Office with `<ActivityDrawer pageId />`. Not a change
+  log: never write entries on every save. See `site/modules/PageActivityLog/AGENTS.md` and the
+  `processwire-page-activity-log` skill.
 - Multi-language: the language of an API request is `?lang={name}` (a ProcessWire language
   name, e.g. `es`); without it, the default language. Nothing else picks it: no headers, and
   never the user's saved language. Auth applies it to every API (JsonApi, ApiRouter, Abilities,

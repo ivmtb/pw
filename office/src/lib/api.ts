@@ -64,6 +64,9 @@ async function request<T>(
     method,
     headers,
     credentials: "include",
+    // Never answer from the browser's HTTP cache: TanStack Query caches data, and a cached
+    // GET /api/auth/csrf/ from before login would make every write fail with a CSRF 403
+    cache: "no-store",
     body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
   })
 

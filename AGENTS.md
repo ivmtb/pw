@@ -81,7 +81,10 @@ This file orients AI agents working on ProcessWire-based projects.
 > module; features define their own columns, import rules and endpoints
 > (`processwire-spreadsheet` skill). Document numbers (`2026-00042`, per series and year)
 > come from the `Sequence` module; gapless series (invoices) use `issue()`, which takes the
-> number in the same transaction as the save (`processwire-sequence` skill). The language of an API
+> number in the same transaction as the save (`processwire-sequence` skill). A record's activity
+> history (user notes, "Invoice … sent") goes through `PageActivityLog`
+> (`$page->addActivity($message)`, `/api/page-activity-log/{id}/`), on demand only, never on
+> every save (`processwire-page-activity-log` skill). The language of an API
 > request is `?lang={name}` (e.g. `es`), the default language without it: no headers, never the
 > user's saved language. Auth applies it to every API, so endpoints never parse `?lang`
 > themselves (see [Headless architecture](#headless-architecture) and the
@@ -447,6 +450,13 @@ follow Blueprint: they have their module class, their own files and docs (`AGENT
 | **Spreadsheet** | XLSX/CSV export and validated imports with OpenSpout (streaming, flat memory): `return $modules->get('Spreadsheet')->export($pages->findMany($selector), $columns, 'customers.xlsx')` in an endpoint; column types `money`, `date`, `boolean`…; `read()` yields rows keyed by header (XLSX, CSV, ODS); `import($file, ['columns', 'rules', 'distinct', 'prepare', 'save', 'commit'])` validates every row with Validation (dry run with errors per line), then saves all rows in one transaction or none. Generic: features own columns, rules and endpoints | `site/modules/Spreadsheet/AGENTS.md`, `API.md`, `processwire-spreadsheet` skill |
 | **Sequence** | Document numbers per series and period, atomic (no duplicates under concurrent saves): `$modules->get('Sequence')->issue('invoice', fn($number) => …save…, ['date' => $doc->date])` takes the number in the same transaction as the save, so invoices have no gaps; `next('offer')` where gaps don't matter; `peek()` for previews; `setCurrent()` to continue from an old system. Any number of series (`invoice`, `offer`, `reclamation`, `invoice.shop2`); patterns like `INV-{Y}-{n:5}` (yearly reset with `{Y}`, monthly with `{m}`) per series in the settings. Own table `sequence` | `site/modules/Sequence/AGENTS.md`, `API.md`, `processwire-sequence` skill |
 | **Validation** | Input validation for ApiRouter endpoints with Laravel-style rules (somnambulist/validation): `$data = $modules->get('Validation')->validate($body, ['email' => 'required\|email'])`, 422 with errors per field when invalid. Adds `page:selector` and `unique:template,field`. Not for abilities (JSON Schema `input`) or JsonApi | `site/modules/Validation/AGENTS.md`, `API.md`, `processwire-validation` skill |
+
+Reusable feature modules (Blueprint structure, with schema and endpoints, generic enough for any
+project built on P3):
+
+| Feature module | Role | Docs |
+|---|---|---|
+| **PageActivityLog** | Activity log for any page (order, customer, invoice): user notes and messages added by code, on demand only (no change tracking). Entries are hidden child pages (`pageactivitylog_entry`) with author and date, never edited, deleted only by superusers (`DELETE /api/page-activity-log/{id}/{entry}/`); JsonApi doesn't expose them. `$page->addActivity('Invoice 2026-00042 sent')`, `$page->activities()`; `GET`/`POST /api/page-activity-log/{id}/` with permissions `pageactivitylog_view` / `pageactivitylog_add` plus view access to the page | `site/modules/PageActivityLog/AGENTS.md`, `API.md`, `processwire-page-activity-log` skill; Office `<ActivityDrawer pageId />` |
 
 ## Deployment
 

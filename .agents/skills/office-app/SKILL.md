@@ -81,6 +81,10 @@ one folder, `src/features/{feature}/` (kebab-case, named after the Core module o
 Features never import from each other. When two features need the same thing, move it to
 `components/` or `lib/`.
 
+A record screen that should show notes and events puts `<ActivityDrawer pageId={page.id} />`
+from `features/page-activity-log/` in the top bar with `<HeaderActions>` (`processwire-page-activity-log` skill).
+Drawers that float use `<SheetContent variant="floating">`.
+
 ## 3. Forms
 
 First question: **should this form match the ProcessWire admin's form for the template?**
@@ -173,6 +177,8 @@ UX only; Core enforces access. Never check role names in Office.
 - Theme or look changes go to `DESIGN.md` first, then `src/index.css` tokens or component `cva`
   variants. Never restyle a single screen.
 - New screens: `PageHeader` (title, description, primary action) then content in `Card`s.
+  Tools that should stay reachable while scrolling (activity, print, export) go in the top
+  bar with `<HeaderActions>` (`components/header-actions.tsx`), right of the breadcrumb.
 
 ## 7b. Data files (JSON)
 

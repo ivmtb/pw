@@ -859,11 +859,28 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	 * @return bool True when the request was a preflight and has been answered (204)
 	 */
 	protected function handleCors(): bool {
+		$this->sendNoCacheHeaders();
 		$this->sendCorsHeaders();
 		if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'OPTIONS') return false;
 		while (ob_get_level()) ob_end_clean();
 		http_response_code(204);
 		return true;
+	}
+
+	/**
+	 * Tell browsers and proxies not to store API responses.
+	 *
+	 * ProcessWire's session cache limiter lets browsers cache guest GET responses
+	 * (`private, max-age=…`). For an API that is wrong: a CSRF token fetched before login
+	 * (GET /api/auth/csrf/) came back from the browser cache after a reload and every write
+	 * failed with "Invalid or missing CSRF token". Endpoints that should be cached (e.g. a
+	 * public file download) can send their own Cache-Control later in the request.
+	 */
+	protected function sendNoCacheHeaders(): void {
+		if (headers_sent()) return;
+		header('Cache-Control: no-store, no-cache, must-revalidate, private');
+		header('Pragma: no-cache');
+		header_remove('Expires');
 	}
 
 	/**

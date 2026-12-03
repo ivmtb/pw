@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
+import { HeaderActionsProvider } from "@/components/header-actions"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { meQueryOptions } from "@/lib/auth"
 import { officeQueryOptions } from "@/lib/office"
@@ -23,10 +24,12 @@ function AppLayout() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <AppHeader />
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-          <Outlet />
-        </div>
+        <HeaderActionsProvider>
+          <AppHeader />
+          <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+            <Outlet />
+          </div>
+        </HeaderActionsProvider>
       </SidebarInset>
     </SidebarProvider>
   )

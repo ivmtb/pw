@@ -1,9 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 
+import { HeaderActions } from "@/components/header-actions"
 import { PageForm } from "@/components/page-form"
 import { PageHeader } from "@/components/page-header"
 import { ITEM_TEMPLATE, itemKeys } from "@/features/blueprint/api"
+import { ActivityDrawer } from "@/features/page-activity-log/activity-log"
 import { pageWithSchemaQueryOptions } from "@/lib/pw"
 
 /** Edit an item with the admin's form for `blueprint_item` (<PageForm page>). */
@@ -24,6 +26,9 @@ function EditItemPage() {
 
   return (
     <>
+      <HeaderActions>
+        <ActivityDrawer pageId={page.id} />
+      </HeaderActions>
       <PageHeader title={page.title || "Untitled"} description="Changes are saved when you select Save changes. Files upload right away." />
       <PageForm page={page} title="Item" invalidates={[itemKeys.all]} className="max-w-3xl" />
     </>

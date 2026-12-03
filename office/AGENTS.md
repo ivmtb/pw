@@ -46,7 +46,8 @@ office/
 │   │   ├── page-form/        forms generated from ProcessWire schemas (see "Forms")
 │   │   ├── custom-form/      building blocks for hand-built forms (see "Forms")
 │   │   ├── data-table.tsx    TanStack Table v9 setup and grid
-│   │   ├── app-sidebar, nav-user, app-header, page-header   app shell
+│   │   ├── app-sidebar, nav-user, app-header, page-header,
+│   │   │                     header-actions (top bar slot)   app shell
 │   │   └── ui/               shadcn components (CLI-managed, restyle only via cva variants)
 │   ├── lib/
 │   │   ├── api.ts            fetch client: cookies, CSRF, ApiError, zod parsing, uploads
@@ -86,6 +87,15 @@ src/features/{feature}/
   (`routes/_app/{feature}/route.tsx` + `index.tsx`, `new.tsx`, `$id.tsx`).
 - Features don't import from each other. Something two features need moves to
   `components/` or `lib/`.
+- UI that works on any record belongs to its own feature and is placed by routes:
+  `features/page-activity-log/` (`<ActivityDrawer pageId />`, an Activity button opening the
+  record's notes and events in a floating drawer, from Core's PageActivityLog module) sits in
+  the top bar of `routes/_app/items/$id.tsx` through `<HeaderActions>`.
+- **Top bar actions:** `<HeaderActions>` (`components/header-actions.tsx`) renders a route's
+  tools on the right of the top bar, opposite the breadcrumb, and removes them when the route
+  unmounts. For tools that should stay reachable while the page scrolls (activity, print,
+  export); the page's primary actions stay in `PageHeader`. Buttons there: `variant="ghost"
+  size="sm"`, label hidden below `sm` with an `aria-label`.
 - Query keys start with the feature name; mutations invalidate the feature's root key
   (`itemKeys.all`). Pass it to `PageForm` as `invalidates`.
 - Add the feature's list screen to `src/data/sidebar.json` with an `access` rule, and

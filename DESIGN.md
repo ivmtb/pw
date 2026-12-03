@@ -82,6 +82,9 @@ Status uses `Badge` variants: `default` (green) for done/published, `secondary` 
 Only component defaults (menus, dialogs, sheets, toasts) answering a user action. No
 entrance animations on pages or cards. Respect `prefers-reduced-motion`.
 
+Toasts appear at the **top center**, above drawers and dialogs, slide in from the top and are
+swiped up (or sideways) to dismiss.
+
 ## Writing
 
 Plain verbs, sentence case. Buttons say what happens ("Save item", "Delete item"), and the
