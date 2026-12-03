@@ -72,7 +72,9 @@ This file orients AI agents working on ProcessWire-based projects.
 > the `Pdf` module (its `templates/`, `site/pdf/`, or a module's own folder; `processwire-pdf` skill)
 > and email templates for the `Mailer` module (its `templates/`, `site/mail/`, or a module's own
 > folder; `processwire-mailer` skill). Email is sent with `Mailer`, which delivers through the
-> installed WireMail module; SMTP or an email provider is a separate WireMail module.
+> installed WireMail module: `WireMailTransport` (SMTP, Amazon SES or Resend, chosen with their
+> credentials in its module settings; `processwire-wiremail` skill). Never put SMTP or provider code
+> in Mailer or a feature.
 
 ---
 
@@ -418,7 +420,8 @@ follow Blueprint: they have their module class, their own files and docs (`AGENT
 | Utility module | Role | Docs |
 |---|---|---|
 | **Pdf** | PDFs from PHP/HTML templates with mPDF: `$modules->get('Pdf')->render('invoice', $data)`. Built-in `default`, `invoice`, `offer` templates; site templates in `site/pdf/`, module templates passed by path | `site/modules/Pdf/AGENTS.md`, `API.md`, `processwire-pdf` skill |
-| **Mailer** | Emails from PHP/HTML templates (shared layout, inlined CSS, text version, attachments) sent through the installed WireMail module: `$modules->get('Mailer')->template('invoice', $data)->to($email)->attachPdf('invoice', $data, 'Invoice.pdf')->send()`. Built-in `default`, `invoice`, `offer`, `password-reset`, `user-invite`; site templates in `site/mail/`, module templates passed by path. Delivery (SMTP, providers) is a separate WireMail module | `site/modules/Mailer/AGENTS.md`, `API.md`, `processwire-mailer` skill |
+| **Mailer** | Emails from PHP/HTML templates (shared layout, inlined CSS, text version, attachments) sent through the installed WireMail module (WireMailTransport): `$modules->get('Mailer')->template('invoice', $data)->to($email)->attachPdf('invoice', $data, 'Invoice.pdf')->send()`. Built-in `default`, `invoice`, `offer`, `password-reset`, `user-invite`; site templates in `site/mail/`, module templates passed by path. Delivery is WireMailTransport | `site/modules/Mailer/AGENTS.md`, `API.md`, `processwire-mailer` skill |
+| **WireMailTransport** | `WireMail` subclass that delivers all email (`wireMail()`, `$mail`, Mailer, core and third-party modules) through Symfony Mailer: SMTP (any server), Amazon SES or Resend. Credentials for each are saved in the module settings (secrets write-only), one is active. Adds `cc()`, `bcc()`, `getErrors()`; errors in the `wiremail` log | `site/modules/WireMailTransport/AGENTS.md`, `API.md`, `processwire-wiremail` skill |
 | **Validation** | Input validation for ApiRouter endpoints with Laravel-style rules (somnambulist/validation): `$data = $modules->get('Validation')->validate($body, ['email' => 'required\|email'])`, 422 with errors per field when invalid. Adds `page:selector` and `unique:template,field`. Not for abilities (JSON Schema `input`) or JsonApi | `site/modules/Validation/AGENTS.md`, `API.md`, `processwire-validation` skill |
 
 ## Deployment

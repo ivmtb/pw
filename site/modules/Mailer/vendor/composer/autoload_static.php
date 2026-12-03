@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitc96b9b2a6fd99608a58abf26a122a4be
+class ComposerStaticInita4c6f174158d8de52cde019fd221da49
 {
     public static $prefixLengthsPsr4 = array (
         'T' =>
@@ -47,7 +47,6 @@ class ComposerStaticInitc96b9b2a6fd99608a58abf26a122a4be
         'Symfony\\Component\\CssSelector\\Node\\NegationNode' => __DIR__ . '/..' . '/symfony/css-selector/Node/NegationNode.php',
         'Symfony\\Component\\CssSelector\\Node\\NodeInterface' => __DIR__ . '/..' . '/symfony/css-selector/Node/NodeInterface.php',
         'Symfony\\Component\\CssSelector\\Node\\PseudoNode' => __DIR__ . '/..' . '/symfony/css-selector/Node/PseudoNode.php',
-        'Symfony\\Component\\CssSelector\\Node\\RelationNode' => __DIR__ . '/..' . '/symfony/css-selector/Node/RelationNode.php',
         'Symfony\\Component\\CssSelector\\Node\\SelectorNode' => __DIR__ . '/..' . '/symfony/css-selector/Node/SelectorNode.php',
         'Symfony\\Component\\CssSelector\\Node\\Specificity' => __DIR__ . '/..' . '/symfony/css-selector/Node/Specificity.php',
         'Symfony\\Component\\CssSelector\\Node\\SpecificityAdjustmentNode' => __DIR__ . '/..' . '/symfony/css-selector/Node/SpecificityAdjustmentNode.php',
@@ -78,7 +77,6 @@ class ComposerStaticInitc96b9b2a6fd99608a58abf26a122a4be
         'Symfony\\Component\\CssSelector\\XPath\\Extension\\HtmlExtension' => __DIR__ . '/..' . '/symfony/css-selector/XPath/Extension/HtmlExtension.php',
         'Symfony\\Component\\CssSelector\\XPath\\Extension\\NodeExtension' => __DIR__ . '/..' . '/symfony/css-selector/XPath/Extension/NodeExtension.php',
         'Symfony\\Component\\CssSelector\\XPath\\Extension\\PseudoClassExtension' => __DIR__ . '/..' . '/symfony/css-selector/XPath/Extension/PseudoClassExtension.php',
-        'Symfony\\Component\\CssSelector\\XPath\\Extension\\RelationExtension' => __DIR__ . '/..' . '/symfony/css-selector/XPath/Extension/RelationExtension.php',
         'Symfony\\Component\\CssSelector\\XPath\\Translator' => __DIR__ . '/..' . '/symfony/css-selector/XPath/Translator.php',
         'Symfony\\Component\\CssSelector\\XPath\\TranslatorInterface' => __DIR__ . '/..' . '/symfony/css-selector/XPath/TranslatorInterface.php',
         'Symfony\\Component\\CssSelector\\XPath\\XPathExpr' => __DIR__ . '/..' . '/symfony/css-selector/XPath/XPathExpr.php',
@@ -93,9 +91,9 @@ class ComposerStaticInitc96b9b2a6fd99608a58abf26a122a4be
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitc96b9b2a6fd99608a58abf26a122a4be::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitc96b9b2a6fd99608a58abf26a122a4be::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitc96b9b2a6fd99608a58abf26a122a4be::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInita4c6f174158d8de52cde019fd221da49::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInita4c6f174158d8de52cde019fd221da49::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInita4c6f174158d8de52cde019fd221da49::$classMap;
 
         }, null, ClassLoader::class);
     }

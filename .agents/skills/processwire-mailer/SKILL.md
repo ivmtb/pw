@@ -17,7 +17,7 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
 ## The rules
 
 - **Mailer composes, WireMail delivers.** Mailer sends through `$mail->new()`. SMTP or a
-  provider is a separate WireMail module (WireMailSmtp…); never put SMTP code in Mailer or a feature.
+  provider is the `WireMailTransport` module (service chosen in its settings, `processwire-wiremail` skill); never put SMTP code in Mailer or a feature.
 - **`$mailer`, not `$mail`:** `$mail` is ProcessWire's WireMail API variable.
 - **Data in, email out.** The calling module builds `$data` (queries, access, URLs, tokens); the
   template formats it. Invoice/offer emails take the **same `$data` as the Pdf templates**.
@@ -128,7 +128,7 @@ Email HTML rules (clients are not browsers):
 | Want | How |
 |---|---|
 | Sender, Reply-To, brand, logo, footer | Modules → Configure → Mailer |
-| Real delivery (production) | Install an SMTP/provider WireMail module (WireMailSmtp from the module directory) and configure it; Mailer uses it automatically. Set up SPF/DKIM for the From domain |
+| Real delivery (production) | `WireMailTransport` installed, service and credentials in Modules → Configure → WireMail Transport (`processwire-wiremail` skill); Mailer uses it automatically. Set up SPF/DKIM for the From domain |
 | Development | Nothing: DDEV routes `mail()` to Mailpit (`ddev mailpit`) |
 | Staging: nobody real gets mail | `$config->Mailer = ['redirectTo' => 'team@…'];` in `site/config.php` |
 | Other setting per environment | Same `$config->Mailer` array, any setting key |
@@ -159,13 +159,14 @@ EOF
 
 | Symptom | Check |
 |---|---|
-| `send()` returns 0 | `mailer` and `errors` logs; the transport module's own log/settings; a blacklisted address (`$config->wireMail('blacklist')`) |
+| `send()` returns 0 | `mailer`, `wiremail` and `errors` logs; Modules → Configure → WireMail Transport (active service, Send test); a blacklisted address (`$config->wireMail('blacklist')`) |
 | `Mailer: template not found` | Name → `site/mail/` then `templates/`; path → must exist. `$mailer->templates()` lists names |
 | `the message has no subject` | The template didn't set `$subject` and no `->subject()` |
 | A `$data` key is not a variable in the template | Reserved name (`subject`, `text`, `layout`…): read `$data['…']` |
 | Lands in spam | `mail()` in production: install SMTP. From address not on an SPF/DKIM-authorized domain |
 | Looks wrong in Outlook/Gmail | Flex/grid/`var()`/SVG used, or CSS outside `_layout.php`; check Mailpit's HTML Check |
 | Logo missing | Not an absolute https URL, or SVG |
-| `does not support cc` | The transport has no `cc()`/`bcc()`: send separate emails or switch module |
+| `does not support cc` | The transport has no `cc()`/`bcc()`: use WireMailTransport |
+| Cc person gets duplicates | Core WireMail (one message per To): use WireMailTransport |
 | Real people got staging mail | `redirectTo` missing in that environment's `$config->Mailer` |
 | `CSS inliner is missing from vendor/` | `site/modules/Mailer/vendor/` not deployed: it is committed, check `.gitignore` |

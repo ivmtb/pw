@@ -20,10 +20,9 @@ layout) with its own by putting a file of the same name in `site/mail/`.
 
 Modules → Refresh → install **Mailer**. Everything it needs is in the module's folder.
 
-Mailer writes the emails; **another module delivers them**. Without one, ProcessWire uses the
-server's `mail()`, which works for testing but often ends in spam. For production install an
-SMTP module such as [WireMail: SMTP](https://processwire.com/modules/wire-mail-smtp/) and
-enter your mail server or email provider's SMTP details there. Mailer uses it automatically.
+Mailer writes the emails; **another module delivers them**. Install **WireMail Transport** and
+choose your SMTP server, Amazon SES or Resend in its settings; Mailer uses it automatically. Without it, ProcessWire uses the server's `mail()`, which works for testing but
+often ends in spam.
 
 ## Settings
 

@@ -53,7 +53,7 @@ class MailerConfig extends ModuleConfig {
 		$fieldset->label = $this->_('Sender');
 		$fieldset->icon = 'paper-plane-o';
 		$fieldset->description = sprintf(
-			$this->_('Mail is delivered by the installed WireMail module: %s. Install an SMTP or provider module (e.g. WireMailSmtp) for production.'),
+			$this->_('Mail is delivered by the installed WireMail module: %s. Install WireMailTransport and choose SMTP, Amazon SES or Resend in its settings for production.'),
 			$this->wire()->mail->new()->className(),
 		);
 

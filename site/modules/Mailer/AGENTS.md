@@ -6,8 +6,8 @@ it for system emails, invoices, offers, invitations. It has no schema, endpoints
 hooks of its own, and does not follow the Blueprint structure.
 
 **It does not deliver mail itself.** Delivery is whatever WireMail module is installed: core
-`WireMail` (PHP `mail()`; in DDEV that goes to Mailpit) or an SMTP/provider module such as
-WireMailSmtp in production. Don't add SMTP code to Mailer.
+`WireMail` (PHP `mail()`; in DDEV that goes to Mailpit) or, in production, `WireMailTransport`
+(SMTP, Amazon SES or Resend, chosen in its settings). Don't add SMTP code to Mailer.
 
 Full PHP API, template contract and settings: [API.md](API.md). Workflows (send, add a template,
 attach, test, debug): the `processwire-mailer` skill (`.agents/skills/processwire-mailer/`).
@@ -80,8 +80,9 @@ $mailer->email()->to($email)->subject('Hi')->html('<p>Hello</p>')->send();     /
 - **Recording sent emails** on a record (history, "sent on…") belongs to the feature module:
   hook after `Mailer::send` (a hook file) or store it after `send()` returns. The `mailer` log
   has one line per email, not the content.
-- **Cc/Bcc:** passed to the transport's `cc()`/`bcc()` when it has them, as headers for core
-  WireMail, otherwise an exception.
+- **Cc/Bcc:** passed to the transport's `cc()`/`bcc()` (WireMailTransport has them). Core
+  WireMail has none: Mailer adds Cc/Bcc headers instead, and since core sends one message per
+  To recipient, each Cc gets a copy per To. Use WireMailTransport when Cc matters.
 - **Updating the inliner:** `ddev exec -d /var/www/html/site/modules/Mailer composer update --no-dev`,
   preview every template, commit `vendor/` and `composer.lock`.
 

@@ -9,7 +9,7 @@ require_once __DIR__ . '/MailerMessage.php';
  *
  * Composes emails from PHP/HTML templates (subject, layout, inlined CSS, plain-text version,
  * attachments) and sends them through whatever WireMail module is installed (core mail(),
- * WireMailSmtp, …). Utility module: no schema, no endpoints. It does not deliver mail itself:
+ * WireMailTransport, …). Utility module: no schema, no endpoints. It does not deliver mail itself:
  * SMTP or an email provider is a separate WireMail module.
  *
  *   Mailer.module.php    module class (this file): templates, rendering, sending, helpers
@@ -59,7 +59,7 @@ class Mailer extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title' => 'Mailer',
-			'version' => 100,
+			'version' => 101,
 			'summary' => 'Emails from PHP/HTML templates (layout, inlined CSS, text version, attachments) sent through the installed WireMail module',
 			'author' => 'Ivan Milincic',
 			'icon' => 'envelope-o',
@@ -340,13 +340,14 @@ class Mailer extends WireData implements Module, ConfigurableModule {
 
 		if ($this->log) {
 			$this->wire()->log->save('mailer', sprintf(
-				'%s · %s → %s%s · %s%s',
+				'%s · %s → %s%s · %s%s%s',
 				$sent ? 'sent' : 'FAILED',
 				$message->getTemplate() ?: '(no template)',
 				implode(', ', array_keys($to)),
 				$redirected !== '' ? " (redirected from $redirected)" : '',
 				$parts['subject'],
 				count($files) ? ' · ' . count($files) . ' attachment(s)' : '',
+				!$sent && method_exists($mail, 'getErrors') ? ' · ' . implode('; ', $mail->getErrors()) : '',
 			));
 		}
 		return $sent;

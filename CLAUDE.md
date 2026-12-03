@@ -92,8 +92,9 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   `processwire-pdf` skill); the `Mailer` module's `templates/`, `site/mail/`, or a module's own
   folder (see `site/modules/Mailer/AGENTS.md` and the `processwire-mailer` skill).
 - Email is sent with the `Mailer` module (templates, attachments), which delivers through the
-  installed WireMail module. SMTP or an email provider is a separate WireMail module, not code
-  in Mailer or a feature.
+  installed WireMail module: `WireMailTransport` (SMTP, Amazon SES or Resend, chosen with
+  their credentials in its module settings; `processwire-wiremail` skill). Never put SMTP or
+  provider code in Mailer or a feature.
 
 ## Documentation
 

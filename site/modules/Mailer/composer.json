@@ -4,6 +4,9 @@
         "tijsverkoyen/css-to-inline-styles": "^2.3"
     },
     "config": {
-        "optimize-autoloader": true
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.2"
+        }
     }
 }

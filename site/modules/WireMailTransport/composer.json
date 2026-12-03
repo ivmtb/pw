@@ -1,0 +1,15 @@
+{
+    "description": "WireMailTransport module dependencies. vendor/ is committed: after `composer update`, commit vendor/ too.",
+    "require": {
+        "symfony/mailer": "^7.3",
+        "symfony/amazon-mailer": "^7.3",
+        "symfony/resend-mailer": "^7.3",
+        "symfony/http-client": "^7.3"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.2"
+        }
+    }
+}

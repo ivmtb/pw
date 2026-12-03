@@ -83,6 +83,17 @@ Both volumes hold data you can't rebuild: the database and `site/assets/files` (
   docker exec <db-container> sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE"' | gzip > backup.sql.gz
   ```
 
+## Email
+
+Outgoing email is set in the admin: **Modules → Configure → WireMail Transport** (SMTP,
+Amazon SES or Resend; see `site/modules/WireMailTransport/README.md`). The settings come
+with the seed, so after the first deploy open that page on production, choose the service,
+enter its credentials and press **Send test email**. The container has no local mail server:
+with "Server mail" selected nothing is sent.
+
+Don't save production credentials in your local database before exporting the seed: the seed
+is committed to git.
+
 ## Environment variables
 
 | Variable | Required | Notes |
