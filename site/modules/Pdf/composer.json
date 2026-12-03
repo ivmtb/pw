@@ -1,0 +1,14 @@
+{
+    "description": "Pdf module dependencies. vendor/ is committed: after `composer update`, commit vendor/ too.",
+    "require": {
+        "mpdf/mpdf": "^8.2"
+    },
+    "config": {
+        "optimize-autoloader": true
+    },
+    "scripts": {
+        "post-install-cmd": "@trim-fonts",
+        "post-update-cmd": "@trim-fonts",
+        "trim-fonts": "find vendor/mpdf/mpdf/ttfonts -type f ! -name 'DejaVu*' ! -name 'Free*' -delete"
+    }
+}

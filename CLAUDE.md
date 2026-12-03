@@ -84,7 +84,11 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
 - Fields, templates, roles, permissions and template access are created only by RockMigrations
   config migration files (`site/RockMigrations/` or a module's `RockMigrations/`), never in the
   admin. See the `processwire-migrations` skill. New modules follow `site/modules/Blueprint/`
-  (see its `AGENTS.md` and the `processwire-blueprint` skill).
+  (see its `AGENTS.md` and the `processwire-blueprint` skill), except utility modules
+  (libraries like `Pdf`, no schema or endpoints): module class, own files and docs only.
+- PDF templates are the one kind of markup allowed: the `Pdf` module's `templates/`,
+  `site/pdf/`, or a module's own folder (see `site/modules/Pdf/AGENTS.md` and the
+  `processwire-pdf` skill).
 
 ## Documentation
 

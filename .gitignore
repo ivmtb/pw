@@ -6,6 +6,8 @@
 # Dependencies
 node_modules/
 vendor/
+# Site modules commit their libraries so deploys need no Composer
+!site/modules/*/vendor/
 
 # Database dumps
 db/*

@@ -1,0 +1,89 @@
+/*
+ * Base styles for Pdf templates (mPDF CSS: tables for layout, no flex/grid).
+ * Monochrome on purpose: black, grays and white only, so documents print well on any printer
+ * and suit any client's brand. The logo is the only color.
+ * Include in a template with <?= $pdf->baseCss() ?> (outputs a <style> element).
+ *
+ * Page margins are module settings, not @page CSS: templates only pick their header/footer
+ * in @page. Margins and paddings below (and in templates) are scaled by the Spacing setting.
+ */
+
+body {
+	font-size: 9.5pt;
+	line-height: 1.4;
+	color: #111111;
+}
+
+h1, h2, h3 { margin: 0 0 2mm; font-weight: bold; color: #111111; }
+h1 { font-size: 18pt; }
+h2 { font-size: 13pt; margin-top: 6mm; }
+h3 { font-size: 10.5pt; }
+p { margin: 0 0 3mm; }
+a { color: #111111; text-decoration: underline; }
+
+.muted { color: #555555; }
+.small { font-size: 8pt; }
+.right { text-align: right; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+.label { font-size: 7.5pt; color: #555555; text-transform: uppercase; letter-spacing: 0.5pt; }
+
+table { border-collapse: collapse; width: 100%; }
+td, th { vertical-align: top; padding: 0; }
+
+/* Layout table: columns without borders */
+.layout td { padding: 0; }
+
+/* Page header / footer */
+.page-header td { padding-bottom: 2mm; border-bottom: 0.3mm solid #D4D4D4; font-size: 8pt; color: #555555; }
+.page-footer td { padding-top: 2mm; border-top: 0.3mm solid #D4D4D4; font-size: 7.5pt; color: #555555; }
+
+/* Vertical gaps between blocks */
+.gap-sm { margin-top: 2mm; }
+.gap { margin-top: 5mm; }
+.gap-lg { margin-top: 8mm; }
+.subtitle { font-size: 11pt; margin-bottom: 6mm; }
+.subject { font-size: 13pt; font-weight: bold; margin: 8mm 0 2mm; }
+
+/* Document title block */
+.doc-title { font-size: 20pt; font-weight: bold; color: #111111; letter-spacing: 0.5pt; }
+.doc-number { font-size: 11pt; font-weight: bold; }
+
+/* Key/value meta table (dates, numbers) */
+.meta td { padding: 0.6mm 0; }
+.meta td.key { color: #555555; padding-right: 4mm; }
+.meta td.value { text-align: right; font-weight: bold; }
+
+/* Seller / buyer blocks (on a <td>) */
+.layout td.party, td.party { padding: 4mm 5mm; background-color: #F3F3F3; }
+.party-name { font-size: 10.5pt; font-weight: bold; margin-bottom: 1mm; }
+
+/* Line items */
+.items { margin-top: 6mm; }
+.items th {
+	padding: 2mm 1.5mm;
+	font-size: 7.5pt;
+	font-weight: bold;
+	color: #555555;
+	text-transform: uppercase;
+	text-align: left;
+	border-bottom: 0.4mm solid #111111;
+}
+.items td { padding: 2mm 1.5mm; border-bottom: 0.2mm solid #D4D4D4; }
+.items .num { text-align: right; white-space: nowrap; }
+.items .description .details { font-size: 8pt; color: #555555; }
+
+/* Totals */
+.totals { margin-top: 3mm; }
+.totals td { padding: 1.2mm 1.5mm; }
+.totals td.key { color: #555555; }
+.totals td.value { text-align: right; white-space: nowrap; }
+.totals tr.grand td { padding-top: 2.5mm; font-size: 12pt; font-weight: bold; color: #111111; border-top: 0.4mm solid #111111; }
+
+/* Notes, terms, signature */
+ol.terms { margin: 0; padding-left: 5mm; }
+ol.terms li { margin-bottom: 1.5mm; }
+.section { margin-top: 7mm; }
+.box { padding: 3mm 4mm; border: 0.2mm solid #D4D4D4; }
+.signature { margin-top: 18mm; }
+.signature td.line { border-top: 0.2mm solid #555555; padding-top: 1.5mm; font-size: 8pt; color: #555555; }

@@ -68,7 +68,8 @@ This file orients AI agents working on ProcessWire-based projects.
 > There is no front end and no HTML output: every consumer reads and writes content through
 > the REST API (see [Headless architecture](#headless-architecture)). Do not create template
 > files, markup, CSS or JavaScript for the site, and do not write code that renders pages.
-> Front-end code belongs only in `office/` and `pwa/`.
+> Front-end code belongs only in `office/` and `pwa/`. The one exception is PDF templates for
+> the `Pdf` module (its `templates/`, `site/pdf/`, or a module's own folder; `processwire-pdf` skill).
 
 ---
 
@@ -405,6 +406,15 @@ Workflows (add, change, export existing, rename/delete, deploy, debug): the
 New modules copy the structure of **`site/modules/Blueprint/`**. It has working examples of
 every file type, and its `AGENTS.md` lists the rules: file formats, prefixes, constants, hook
 files, additive changes, endpoint conventions.
+
+Utility modules (libraries other modules call, with no schema or endpoints of their own) don't
+follow Blueprint: they have their module class, their own files and docs (`AGENTS.md`,
+`README.md`, `API.md`). Their libraries are committed in the module's `vendor/` (un-ignored in
+`.gitignore`) so deploys need no Composer; `composer.json` is only for updating them.
+
+| Utility module | Role | Docs |
+|---|---|---|
+| **Pdf** | PDFs from PHP/HTML templates with mPDF: `$modules->get('Pdf')->render('invoice', $data)`. Built-in `default`, `invoice`, `offer` templates; site templates in `site/pdf/`, module templates passed by path | `site/modules/Pdf/AGENTS.md`, `API.md`, `processwire-pdf` skill |
 
 ## Deployment
 
