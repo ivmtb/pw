@@ -68,8 +68,11 @@ This file orients AI agents working on ProcessWire-based projects.
 > There is no front end and no HTML output: every consumer reads and writes content through
 > the REST API (see [Headless architecture](#headless-architecture)). Do not create template
 > files, markup, CSS or JavaScript for the site, and do not write code that renders pages.
-> Front-end code belongs only in `office/` and `pwa/`. The one exception is PDF templates for
-> the `Pdf` module (its `templates/`, `site/pdf/`, or a module's own folder; `processwire-pdf` skill).
+> Front-end code belongs only in `office/` and `pwa/`. The exceptions are PDF templates for
+> the `Pdf` module (its `templates/`, `site/pdf/`, or a module's own folder; `processwire-pdf` skill)
+> and email templates for the `Mailer` module (its `templates/`, `site/mail/`, or a module's own
+> folder; `processwire-mailer` skill). Email is sent with `Mailer`, which delivers through the
+> installed WireMail module; SMTP or an email provider is a separate WireMail module.
 
 ---
 
@@ -415,6 +418,7 @@ follow Blueprint: they have their module class, their own files and docs (`AGENT
 | Utility module | Role | Docs |
 |---|---|---|
 | **Pdf** | PDFs from PHP/HTML templates with mPDF: `$modules->get('Pdf')->render('invoice', $data)`. Built-in `default`, `invoice`, `offer` templates; site templates in `site/pdf/`, module templates passed by path | `site/modules/Pdf/AGENTS.md`, `API.md`, `processwire-pdf` skill |
+| **Mailer** | Emails from PHP/HTML templates (shared layout, inlined CSS, text version, attachments) sent through the installed WireMail module: `$modules->get('Mailer')->template('invoice', $data)->to($email)->attachPdf('invoice', $data, 'Invoice.pdf')->send()`. Built-in `default`, `invoice`, `offer`, `password-reset`, `user-invite`; site templates in `site/mail/`, module templates passed by path. Delivery (SMTP, providers) is a separate WireMail module | `site/modules/Mailer/AGENTS.md`, `API.md`, `processwire-mailer` skill |
 | **Validation** | Input validation for ApiRouter endpoints with Laravel-style rules (somnambulist/validation): `$data = $modules->get('Validation')->validate($body, ['email' => 'required\|email'])`, 422 with errors per field when invalid. Adds `page:selector` and `unique:template,field`. Not for abilities (JSON Schema `input`) or JsonApi | `site/modules/Validation/AGENTS.md`, `API.md`, `processwire-validation` skill |
 
 ## Deployment

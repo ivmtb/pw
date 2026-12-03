@@ -36,9 +36,9 @@ $page->of(false);
 $page->invoice_pdf->add($file);
 $page->save('invoice_pdf');
 
-// Attach to an email
-$mail = wireMail();
-$mail->attachment($file);
+// Email it (Mailer module): the invoice email takes the same $data
+$modules->get('Mailer')->template('invoice', $data)->to($email)
+	->attachPdf('invoice', $data, "Invoice-{$data['number']}.pdf")->send();
 
 // Stream from an ApiRouter endpoint (site/modules/Invoices/api/[id]/pdf.get.php)
 $pdf = $modules->get('Pdf');

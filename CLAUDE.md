@@ -87,9 +87,13 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   admin. See the `processwire-migrations` skill. New modules follow `site/modules/Blueprint/`
   (see its `AGENTS.md` and the `processwire-blueprint` skill), except utility modules
   (libraries like `Pdf`, no schema or endpoints): module class, own files and docs only.
-- PDF templates are the one kind of markup allowed: the `Pdf` module's `templates/`,
-  `site/pdf/`, or a module's own folder (see `site/modules/Pdf/AGENTS.md` and the
-  `processwire-pdf` skill).
+- PDF and email templates are the only kinds of markup allowed: the `Pdf` module's
+  `templates/`, `site/pdf/`, or a module's own folder (see `site/modules/Pdf/AGENTS.md` and the
+  `processwire-pdf` skill); the `Mailer` module's `templates/`, `site/mail/`, or a module's own
+  folder (see `site/modules/Mailer/AGENTS.md` and the `processwire-mailer` skill).
+- Email is sent with the `Mailer` module (templates, attachments), which delivers through the
+  installed WireMail module. SMTP or an email provider is a separate WireMail module, not code
+  in Mailer or a feature.
 
 ## Documentation
 

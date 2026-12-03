@@ -47,7 +47,7 @@ Then, depending on the feature:
 | Want | Do |
 |---|---|
 | Keep it on the record | `$invoice->of(false); $invoice->invoices_pdf->add($file); $invoice->save('invoices_pdf');` (the file field comes from a migration) |
-| Email it | `$mail = wireMail(); $mail->to($to)->subject($subject)->body($text)->attachment($file)->send();` |
+| Email it | `$modules->get('Mailer')->template('invoice', $data)->to($to)->attachPdf('invoice', $data, 'Invoice-42.pdf')->send();` (the invoice/offer email takes the same `$data`; `processwire-mailer` skill) |
 | Download/open in the browser | ApiRouter endpoint, see 4 |
 | A temp file | `$pdf->save(..., $config->paths->cache . 'MyModule/...')` and delete it after use |
 

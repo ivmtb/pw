@@ -1,0 +1,9 @@
+{
+    "description": "Mailer module dependencies. vendor/ is committed: after `composer update`, commit vendor/ too.",
+    "require": {
+        "tijsverkoyen/css-to-inline-styles": "^2.3"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}
