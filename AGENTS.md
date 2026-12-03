@@ -79,7 +79,9 @@ This file orients AI agents working on ProcessWire-based projects.
 > FieldtypeDecimal fields, never as floats (`processwire-money` skill). Spreadsheets (XLSX/CSV
 > export of lists, imports with every row checked by `Validation`) go through the `Spreadsheet`
 > module; features define their own columns, import rules and endpoints
-> (`processwire-spreadsheet` skill). The language of an API
+> (`processwire-spreadsheet` skill). Document numbers (`2026-00042`, per series and year)
+> come from the `Sequence` module; gapless series (invoices) use `issue()`, which takes the
+> number in the same transaction as the save (`processwire-sequence` skill). The language of an API
 > request is `?lang={name}` (e.g. `es`), the default language without it: no headers, never the
 > user's saved language. Auth applies it to every API, so endpoints never parse `?lang`
 > themselves (see [Headless architecture](#headless-architecture) and the
@@ -443,6 +445,7 @@ follow Blueprint: they have their module class, their own files and docs (`AGENT
 | **WireMailTransport** | `WireMail` subclass that delivers all email (`wireMail()`, `$mail`, Mailer, core and third-party modules) through Symfony Mailer: SMTP (any server), Amazon SES or Resend. Credentials for each are saved in the module settings (secrets write-only), one is active. Adds `cc()`, `bcc()`, `getErrors()`; errors in the `wiremail` log | `site/modules/WireMailTransport/AGENTS.md`, `API.md`, `processwire-wiremail` skill |
 | **Money** | Exact money arithmetic with brick/money; amounts are decimal strings (`"1234.50"`), the FieldtypeDecimal and JsonApi format: `$money = $modules->get('Money'); $money->totals($items)` (net, VAT per rate, total), `multiply()`, `tax()`, `net()` (from VAT-inclusive prices), `split()`, `allocate()`, `format()`. Settings: default currency, rounding, VAT rounding (per rate or per line), formatting. Pdf's `totals()` uses it | `site/modules/Money/AGENTS.md`, `API.md`, `processwire-money` skill |
 | **Spreadsheet** | XLSX/CSV export and validated imports with OpenSpout (streaming, flat memory): `return $modules->get('Spreadsheet')->export($pages->findMany($selector), $columns, 'customers.xlsx')` in an endpoint; column types `money`, `date`, `boolean`…; `read()` yields rows keyed by header (XLSX, CSV, ODS); `import($file, ['columns', 'rules', 'distinct', 'prepare', 'save', 'commit'])` validates every row with Validation (dry run with errors per line), then saves all rows in one transaction or none. Generic: features own columns, rules and endpoints | `site/modules/Spreadsheet/AGENTS.md`, `API.md`, `processwire-spreadsheet` skill |
+| **Sequence** | Document numbers per series and period, atomic (no duplicates under concurrent saves): `$modules->get('Sequence')->issue('invoice', fn($number) => …save…, ['date' => $doc->date])` takes the number in the same transaction as the save, so invoices have no gaps; `next('offer')` where gaps don't matter; `peek()` for previews; `setCurrent()` to continue from an old system. Any number of series (`invoice`, `offer`, `reclamation`, `invoice.shop2`); patterns like `INV-{Y}-{n:5}` (yearly reset with `{Y}`, monthly with `{m}`) per series in the settings. Own table `sequence` | `site/modules/Sequence/AGENTS.md`, `API.md`, `processwire-sequence` skill |
 | **Validation** | Input validation for ApiRouter endpoints with Laravel-style rules (somnambulist/validation): `$data = $modules->get('Validation')->validate($body, ['email' => 'required\|email'])`, 422 with errors per field when invalid. Adds `page:selector` and `unique:template,field`. Not for abilities (JSON Schema `input`) or JsonApi | `site/modules/Validation/AGENTS.md`, `API.md`, `processwire-validation` skill |
 
 ## Deployment

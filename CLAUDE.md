@@ -102,6 +102,11 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   imports with every row checked by `Validation` (dry run, then all rows or none). It is
   generic; features define their own columns, import rules and endpoints. See
   `site/modules/Spreadsheet/AGENTS.md` and the `processwire-spreadsheet` skill.
+- Document numbers (invoices, offers, orders, reclamations…: `2026-00042`) come from the
+  `Sequence` module: one counter per series name and year, atomic; gapless series (invoices)
+  take their number with `issue()` in the same transaction as the save, when the document is
+  issued, not created. Never compute numbers with `max()` + 1. See
+  `site/modules/Sequence/AGENTS.md` and the `processwire-sequence` skill.
 - Multi-language: the language of an API request is `?lang={name}` (a ProcessWire language
   name, e.g. `es`); without it, the default language. Nothing else picks it: no headers, and
   never the user's saved language. Auth applies it to every API (JsonApi, ApiRouter, Abilities,
