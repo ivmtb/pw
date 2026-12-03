@@ -98,6 +98,10 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
 - Money is computed with the `Money` module (exact decimals with brick/money; amounts, VAT,
   document totals, allocation, formatting) and stored in FieldtypeDecimal fields, never as
   floats. See `site/modules/Money/AGENTS.md` and the `processwire-money` skill.
+- Spreadsheets go through the `Spreadsheet` module (OpenSpout): XLSX/CSV export of lists and
+  imports with every row checked by `Validation` (dry run, then all rows or none). It is
+  generic; features define their own columns, import rules and endpoints. See
+  `site/modules/Spreadsheet/AGENTS.md` and the `processwire-spreadsheet` skill.
 - Multi-language: the language of an API request is `?lang={name}` (a ProcessWire language
   name, e.g. `es`); without it, the default language. Nothing else picks it: no headers, and
   never the user's saved language. Auth applies it to every API (JsonApi, ApiRouter, Abilities,

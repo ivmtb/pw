@@ -1,0 +1,12 @@
+{
+    "description": "Spreadsheet module dependencies. vendor/ is committed: after `composer update`, commit vendor/ too.",
+    "require": {
+        "openspout/openspout": "^4.28"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.2"
+        }
+    }
+}

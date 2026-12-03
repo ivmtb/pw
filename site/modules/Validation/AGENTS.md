@@ -10,7 +10,8 @@ rules, testing, debugging, updating the library): the `processwire-validation` s
 (`.agents/skills/processwire-validation/`).
 
 **Scope.** Use it for input to ApiRouter endpoints (`site/api/`, a module's `api/`) and other
-PHP that checks incoming data (imports, hooks). Abilities validate their input with their own
+PHP that checks incoming data (imports, hooks). Spreadsheet imports pass their rules to it
+through `Spreadsheet::import()` (`processwire-spreadsheet` skill). Abilities validate their input with their own
 JSON Schema (`input`); don't use this module there. JsonApi validates page writes from field
 settings; don't use it there either.
 
