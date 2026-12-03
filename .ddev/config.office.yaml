@@ -1,0 +1,11 @@
+# Office dev server (office/, Vite) inside the web container.
+# Starts with `ddev start` and is reachable at https://office.pw.ddev.site
+# (routed to port 5173 by .ddev/traefik/config/pw-office.yaml).
+# Logs: `ddev logs -s web`. Restart after changing vite.config.ts: `ddev restart`.
+additional_hostnames:
+  - office.pw
+
+web_extra_daemons:
+  - name: office
+    command: "bash -c '[ -d node_modules ] || npm ci; exec npm run dev'"
+    directory: /var/www/html/office

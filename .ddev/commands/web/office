@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+## Description: Run npm scripts for the Office app (office/) in the web container
+## Usage: office [build|lint|typecheck|install|shadcn args...|npm args...]
+## Example: "ddev office build", "ddev office shadcn add tabs", "ddev office npm i zustand"
+## The dev server is not started here: it runs as a DDEV daemon on https://office.<project>.ddev.site
+## (see .ddev/config.office.yaml). Logs: "ddev logs -s web". Restart: "ddev restart".
+
+cd /var/www/html/office || exit 1
+[ -d node_modules ] || npm ci
+
+case "${1:-}" in
+  ""|dev)
+    echo "The Office dev server starts with 'ddev start': https://office.${DDEV_SITENAME}.${DDEV_TLD}"
+    echo "Logs: ddev logs -s web   Restart: ddev restart"
+    echo "Commands: ddev office [build|lint|typecheck|install|shadcn ...|npm ...]"
+    ;;
+  install) exec npm ci ;;
+  shadcn) shift; exec npx shadcn@latest "$@" ;;
+  npm) shift; exec npm "$@" ;;
+  *) exec npm run "$@" ;;
+esac

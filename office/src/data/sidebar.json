@@ -1,0 +1,21 @@
+{
+  "groups": [
+    {
+      "label": "Overview",
+      "items": [
+        { "title": "Dashboard", "to": "/", "icon": "layout-dashboard", "exact": true }
+      ]
+    },
+    {
+      "label": "Records",
+      "items": [
+        {
+          "title": "Blueprint items",
+          "to": "/items",
+          "icon": "stack-2",
+          "access": { "template": "blueprint_item", "action": "view" }
+        }
+      ]
+    }
+  ]
+}

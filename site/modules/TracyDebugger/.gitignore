@@ -1,0 +1,5 @@
+.claude/
+docs/superpowers/
+phpstan.neon
+phpstan-baseline.neon
+tests/

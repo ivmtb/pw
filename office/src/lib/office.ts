@@ -1,0 +1,27 @@
+import { queryOptions } from "@tanstack/react-query"
+import { z } from "zod"
+
+import { api } from "@/lib/api"
+
+/**
+ * Shell data from Core: `GET /api/office/` (site/api/office.get.php).
+ * `settings` and each link are null when Core says the user may not use them.
+ */
+const officeSchema = z.object({
+  siteName: z.string(),
+  logo: z.string().nullable(),
+  /** The page whose fields make up the Settings screen, or null if the user may not edit it */
+  settings: z.object({ pageId: z.number(), template: z.string() }).nullable(),
+  links: z.object({
+    admin: z.string().nullable(),
+    profile: z.string().nullable(),
+  }),
+})
+
+export type Office = z.infer<typeof officeSchema>
+
+export const officeQueryOptions = queryOptions({
+  queryKey: ["office"],
+  queryFn: () => api.get("/api/office/", officeSchema),
+  staleTime: 10 * 60 * 1000,
+})

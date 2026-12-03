@@ -1,0 +1,462 @@
+# P3 Framework – AI Agent Orientation
+
+ProcessWire is a PHP CMS/CMF built around a flexible page tree where every page can carry
+any set of fields. It has a clean, consistent API designed to be readable and predictable.
+This file orients AI agents working on ProcessWire-based projects.
+
+> **Project: P3 Framework.** A base for building small business applications such as custom
+> CRMs and ERPs. Design modules, schema and endpoints with that in mind: data-heavy back-office
+> apps with users, roles and records, not content websites.
+>
+> P3 has three parts:
+>
+> | Part | Folder | Subdomain | What it is |
+> |---|---|---|---|
+> | **Core** | repo root (ProcessWire: `site/`, `wire/`) | `core.example.com` (or `crm.`, `erp.`… per project) | Headless ProcessWire: schema, business logic in modules, abilities, REST API, MCP server |
+> | **Office** | `office/` | `office.example.com` | Custom admin dashboard (React + Vite) for managing the business |
+> | **PWA** | `pwa/` | `app.example.com` | Mobile-optimized progressive web app (React + Vite) for employees or the end product's everyday users, with a simplified UI and a reduced feature set |
+>
+> Core must serve both front ends: keep logic in Core (modules, abilities), expose it through
+> the API, and control who sees what with roles and permissions, not in the front ends.
+>
+> Office and PWA call Core cross-origin with session cookies. Their origins must be in the Auth
+> module's `corsOrigins` with `corsCredentials` on, and production must use HTTPS
+> (`SameSite=None` cookies). See `site/modules/Auth/AGENTS.md`.
+>
+> Front-end UI in Office and PWA is built in this order, with these skills
+> (in `.agents/skills/`):
+>
+> 1. **Visual direction (`frontend-design` skill):** decided once, not per screen. Palette,
+>    typefaces, radius and density go into `DESIGN.md` at the repo root, shared by Office and
+>    PWA. Change it only when asked to rework the design.
+> 2. **Theme and components (`shadcn` skill):** `DESIGN.md` becomes the shadcn theme (preset
+>    and CSS variables). Every screen is composed from shadcn components with semantic tokens;
+>    don't restyle screens individually or invent a new look per feature.
+> 3. **Platform details (`modern-web-guidance` skill):** for HTML/CSS/browser APIs the
+>    components don't cover (forms, accessibility, PWA, performance).
+>
+> Office and PWA share one front-end stack. Don't add libraries that overlap it:
+>
+> - React + Vite + TypeScript
+> - TanStack Router (file-based routes), TanStack Query (server data), TanStack Table v9 (data grids)
+> - Zod (API responses, forms, URL search params), React Hook Form with Zod
+> - shadcn/ui on **Base UI** (style `base-vega`, Tabler icons `@tabler/icons-react`, Inter bundled via `@fontsource-variable/inter`)
+> - Zustand only if global client state is really needed
+> - PWA adds `vite-plugin-pwa` and a mobile-first layout (no offline support)
+>
+> Office: see `office/AGENTS.md` and the `office-app` skill (`.agents/skills/office-app/`).
+> Node runs in DDEV (`ddev office …`).
+>
+> Front-end conventions (every project built on P3, Office and PWA alike):
+>
+> - **One folder per feature:** `src/features/{feature}/` with `api.ts` (zod schemas, query
+>   keys, `queryOptions`, mutations for that feature), plus `columns.tsx`, `*-dialog.tsx`,
+>   `*-form.tsx` and other components only that feature uses. Routes in `src/routes/` stay
+>   thin. Features don't import from each other; shared code goes in `components/` or `lib/`.
+> - **Two kinds of forms:** `components/page-form/` renders the ProcessWire admin's form for a
+>   template from Core's schema (`?schema=1`): fields, labels, visibility and access come from
+>   ProcessWire, so a migration changes the form. Keep it to that one purpose. Everything else
+>   is a custom form in the feature folder, built from `components/custom-form/` (React Hook
+>   Form + zod + shadcn `Field`).
+> - **Data files, when it makes sense:** lists people configure or reword without touching
+>   logic (navigation, menus, select options, widget labels) go in JSON: `src/data/{name}.json`
+>   app-wide, `src/features/{feature}/{name}.json` for a feature, each parsed by a zod schema
+>   on load. Logic, structure (form fields, columns), API-tied constants and one-off copy stay
+>   in code.
+
+> **This installation is headless.** ProcessWire is used only as a content store and admin.
+> There is no front end and no HTML output: every consumer reads and writes content through
+> the REST API (see [Headless architecture](#headless-architecture)). Do not create template
+> files, markup, CSS or JavaScript for the site, and do not write code that renders pages.
+> Front-end code belongs only in `office/` and `pwa/`.
+
+---
+
+## Core Concepts
+
+| Concept          | Description                                                                            |
+|------------------|----------------------------------------------------------------------------------------|
+| **Page**         | Every piece of content is a `Page` object in a tree hierarchy.                         |
+| **Template**     | Defines which fields a page has (its content schema). No template files are used here. |
+| **Field**        | A named data container (text, image, page reference, etc.) assigned to templates.      |
+| **Fieldgroup**   | The set of fields attached to a template (usually same name as template).              |
+| **Module**       | Plugin class that extends ProcessWire. Autoloaded or loaded on demand.                 |
+| **Wire**         | Base class for most PW objects; provides access to the API via `$this->wire()`.        |
+
+---
+
+## The API
+
+The ProcessWire API is available globally in template files and as `$wire` in other contexts.
+Key API variables:
+
+```php
+$pages      // Page retrieval and manipulation
+$page       // The current page (only meaningful when PW routes a request to a page)
+$fields     // All fields defined in the system
+$templates  // All templates defined in the system
+$modules    // Module loading and management
+$user       // The current user
+$users      // All users (find, get, save)
+$input      // GET/POST/URL input
+$sanitizer  // Value sanitization
+$session    // Session read/write, flash messages
+$cache      // WireCache — store and retrieve cached values
+$database   // WireDatabasePDO — direct database access
+$datetime   // Date formatting and parsing
+$files      // File system operations (copy, move, mkdir, etc.)
+$log        // WireLog — write to log files
+$languages  // Installed languages (present only if LanguageSupport module is installed)
+$config     // System configuration, paths, URLs
+```
+
+### Accessing API variables
+
+The following examples all access the `$pages` API variable   
+(substitute any API variable for `$pages` in this section):
+```php
+$pages->get('/'); // when $pages in scope (most common usage)
+pages()->get('/'); // supported if $config->useFunctionsAPI===true; self-documenting
+wire()->pages->get('/'); // always in scope, self-documenting
+wire('pages')->get('/'); // always in scope
+$foo->wire()->pages->get('/'); // where $foo is any Wire-derived class instance
+$this->wire()->pages->get('/'); // inside any Wire-derived class instance
+```
+Custom API variables created by the user or a /site/modules/ module might not be available 
+as a `varName()` function, even if `$config->useFunctionsAPI` is `true`.
+
+When in scope, it is preferable to use `$pages` or `$this->wire()->pages`, as they
+are more likely to be connected to the correct ProcessWire instance in a multi-instance
+environment (if used). 
+
+When inside a Wire-derived class instance, give preference to `$this->wire()->pages`. 
+For multiple API calls from the same API variable in the same method (especially in loops), 
+consider creating a locally scoped API variable like `$pages = $this->wire()->pages;` at 
+the top of the method, and use the locally scoped variable, being careful not to 
+overwrite it. 
+
+---
+
+## Finding Pages
+
+ProcessWire uses selector strings to find pages — similar to CSS selectors but for database queries:
+
+```php
+// Find pages by template
+$items = $pages->find('template=product, sort=-created, limit=10');
+
+// Find by field value
+$items = $pages->find('template=product, price<100, stock>0');
+
+// Fulltext search
+$items = $pages->find('template=product, body*=organic');
+
+// Find by template + include all (hidden/unpublished/no-access)
+$items = $pages->find("template=product, include=all"); 
+
+// Find a single page, excludes hidden/unpublished/no-access pages, like find() 
+$product = $pages->findOne('template=product, sku=ABC123');
+
+// Get a single page, also includes hidden/unpublished/no-access pages
+$product = $pages->get('template=product, sku=ABC123');
+
+// Get by path or ID, also works with get() and find() methods
+$about = $pages->findOne('/about/');
+$page  = $pages->findOne(1234);
+```
+
+See `wire/core/Selectors/Selectors.php` and `wire/core/PageFinder/PageFinder.php` for selector internals.
+
+Note that `$pages->find()` and `$pages->findOne()` excludes hidden, unpublished,
+and pages that user lacks access to. This can be overridden by providing 
+`include=[mode]` in your selector, where `[mode]` is: `hidden`, `unpublished`, `trash`, 
+or `all` (no exclusions). 
+
+---
+
+## Working with Field Values
+
+```php
+// Read field values
+$title = $page->title;
+$body  = $page->body;
+$price = $page->price;
+
+// Images and files (return data, never markup)
+$image = $page->images->first();
+$data = [
+    'url'         => $image->httpUrl,   // absolute URL, usable by external clients
+    'width'       => $image->width,
+    'height'      => $image->height,
+    'description' => $image->description,
+    'thumb'       => $image->size(800, 600)->httpUrl,
+];
+
+// Page reference fields (single)
+$category = $page->category;  // returns a Page (or NullPage)
+$categoryTitle = $category->title;
+
+// Page reference fields (multiple: returns PageArray)
+$related = [];
+foreach($page->related_products as $item) {
+    $related[] = ['id' => $item->id, 'title' => $item->title];
+}
+
+// Page reference fields (shorthand for a list of values)
+$titles = $page->related_projects->explode('title'); // ['Title A', 'Title B']
+
+// Save a field value
+$page->of(false);  // turn off output formatting before setting values
+$page->title = 'New Title';
+$page->save('title');  // save a single field
+// or
+$page->save();  // save all changed fields
+// or
+$page->setAndSave('title', 'New Title'); // combined set and save
+```
+
+---
+
+## API Documentation
+
+`API.md` files document agent- and developer-facing usage for core classes and modules.
+They live alongside the code they document:
+
+```
+wire/core/Pages/API.md
+wire/core/Page/API.md
+wire/core/Sanitizer/API.md
+wire/core/WireCache/API.md
+... (one per core class subdirectory)
+
+wire/modules/Fieldtype/FieldtypeText/API.md
+wire/modules/Fieldtype/FieldtypeImage/API.md
+
+wire/modules/LanguageSupport/API.md
+... (other modules)
+```
+
+Site modules (in `site/modules/`) are documented in `AGENTS.md` (for agents) and `README.md`
+(for humans). They have an `API.md` only when they expose a PHP API that other code calls;
+their HTTP endpoints are documented in OpenAPI. Third-party modules may or may not include
+`API.md`.
+
+Most Fieldtype modules also have a `[Type]Field.php` class (e.g. `TextField.php`, `ImageField.php`)
+with `@property` PHPDoc annotations for all configurable field settings — useful for
+understanding what settings a field type supports.
+
+### Accessing API docs via CLI
+
+API documentation is accessible from the command line. Run from the ProcessWire root directory:
+
+```
+php index.php docs list                      # list all classes with API.md docs
+php index.php docs list 'Wire*'              # filter by wildcard pattern
+php index.php docs vars                      # list API variables and their classes
+php index.php docs get <class>               # full API.md for a class
+php index.php docs toc <class>               # table of contents for a class
+php index.php docs chapter <class> <num>     # a single chapter by number
+php index.php docs chapter <class> 'Title'   # a single chapter by title
+php index.php docs methods <class>           # list public methods
+php index.php docs method <class> <method>   # details for a single method (JSON)
+```
+
+Commands return JSON by default. Append `-text` to any command name for plain text output,
+e.g. `php index.php docs list-text` or `php index.php docs get-text Pages`.
+
+### Writing API.md files and tests
+
+When documenting a class or module that doesn't yet have an API.md, see the
+[HOWTO-API guide](wire/core/Tools/WireApiDocs/HOWTO-API.md) for structure,
+conventions, `#pw-` tag usage, and a quick checklist.
+
+When writing tests for a class, see the [WireTests README](wire/modules/System/WireTests/README.md)
+for instructions on creating `WireTest` classes.
+
+---
+
+## Hooks
+
+ProcessWire uses a hook system for extending and modifying behavior:
+
+```php
+// Hook after Pages::save
+$wire->addHookAfter('Pages::save', function(HookEvent $event) {
+    $page = $event->arguments(0);
+    // do something after any page is saved
+});
+
+// Modify a value before it is saved
+$wire->addHookBefore('Pages::saveReady', function(HookEvent $event) {
+    $page = $event->arguments(0);
+    if($page->template == 'product' && !$page->sku) $page->sku = 'SKU-' . $page->id;
+});
+
+// Before hook (can modify arguments or cancel)
+$wire->addHookBefore('Pages::delete', function(HookEvent $event) {
+    $page = $event->arguments(0);
+    if($page->template == 'protected') $event->replace = true; // cancel
+});
+```
+
+- Hookable methods are prefixed with `___` in the source (e.g. `___save()` is hookable as `save`).
+- In order to support hooks, a class must extend the `Wire` class or one of its descending classes. 
+- Hookable methods are documented in the phpdoc header of each PHP class file with `@method` tags. 
+  For example, see the phpdoc header of wire/core/Pages/Pages.php
+
+---
+
+## Orienting on a Site
+
+When working on an existing ProcessWire site, start here:
+
+1. **`site/modules/`** — Installed or installable non-core modules, including the API layer
+   (`Auth`, `JsonApi`, `ApiRouter`, `OpenApi`). Read each module's `AGENTS.md`.
+   Site-level API endpoints live in `site/api/` (ApiRouter).
+2. **`site/config.php`** — Site configuration. Per-project values (database credentials, salts,
+   hosts, debug mode, API keys) are read from `.env` in the project root via `env()`
+   (`site/env.php`); add new ones there and to `.env.example`.
+3. **`site/init.php`, `site/ready.php`** — Site-wide hooks.
+4. **`site/classes/`** — Custom Page classes (template-specific logic and `@property` docs).
+5. **Admin → Setup → Templates** — Which fields each template has.
+6. **Admin → Setup → Fields** — All fields and their types.
+
+`site/templates/` only holds `admin.php` (the admin controller) and is not used for output.
+
+### AgentTools
+
+If the [AgentTools](https://github.com/ryancramerdesign/AgentTools) module is installed,
+also read:
+
+~~~~
+site/modules/AgentTools/AGENTS.md
+~~~~
+
+AgentTools provides ProcessWire-aware CLI tools for site inspection, schema/page-tree
+generation, migrations, background jobs, and AI engineer workflows. Prefer AgentTools
+for site-changing work when available, especially when creating migrations or inspecting
+an unfamiliar installation.
+
+To generate a site map and schema summary, run these commands from the ProcessWire root
+directory, where `index.php` is located:
+
+~~~~
+php index.php --at-sitemap-generate
+php index.php --at-sitemap-generate-schema
+~~~~
+
+If AgentTools is not installed and the task would benefit from migrations, generated
+site maps/schema, or ProcessWire-aware CLI access, recommend installing it and offer to
+help. Do not install or modify modules without the user's explicit permission.
+
+---
+
+## Headless architecture
+
+All content is consumed through the REST API. The API layer is made of these site modules,
+each documented in its own `AGENTS.md`:
+
+| Module      | Role | Docs |
+|-------------|------|------|
+| **Auth**    | All authentication: session login/logout (`/api/auth/*`), CSRF, CORS, API keys (`Authorization: Bearer`) and per-API login requirements. The other two call `Auth::authorizeApiRequest()` and have no auth settings of their own | `site/modules/Auth/AGENTS.md` |
+| **JsonApi** | Pages CRUD with every core field type (repeaters, files, images…), uploads, and template/field schema, at `/api/pw/` (`GET /api/pw/` lists all endpoints) | `site/modules/JsonApi/AGENTS.md` |
+| **ApiRouter** | Custom endpoints as PHP files: `site/api/…` → `/api/…` and `site/modules/{Module}/api/…` → `/api/{module-name}/…` (site wins on conflicts). `name.get.php` per method, `[id].php` for parameters. Discovered on Modules → Refresh | `site/modules/ApiRouter/AGENTS.md` |
+| **OpenApi** | One OpenAPI 3.1 spec for all of the above at `/api/openapi/` (typed schema per template), interactive docs (Scalar) at `/api/openapi/ui/`. Modules contribute with a `getOpenApi()` method | `site/modules/OpenApi/AGENTS.md` |
+| **Abilities** | Registry of abilities: named actions with a JSON Schema input, a permission and a handler, one file each in `site/abilities/` or `site/modules/{Module}/abilities/`. Run from PHP (`$abilities->run()`), REST (`/api/abilities/…`) and MCP | `site/modules/Abilities/AGENTS.md` |
+| **Mcp** | MCP server at `/api/mcp/` for site users (Claude, ChatGPT, …) with their personal API key. Tools: abilities with `'mcp' => true`, plus typed content tools (`find_article`, `create_article`, …) for templates with an `'mcp'` setting in their migration file | `site/modules/Mcp/AGENTS.md` |
+| **AutoloadHooks** | Hooks as files, one per file returning `['hook' => 'Pages::saved', 'handler' => fn]`, in `site/hooks/` or `site/modules/{Module}/hooks/` (module needn't be autoload). Discovered on Modules → Refresh and cached; files load when their hook fires. Use instead of `site/init.php`/`ready.php` | `site/modules/AutoloadHooks/AGENTS.md` |
+
+Guidelines:
+
+- Use JsonApi for plain page CRUD. Add an ApiRouter endpoint when a client needs a shaped,
+  aggregated or non-page response. Don't write ad-hoc endpoints elsewhere.
+- An action that MCP clients (or several adapters) should use is an **ability**, not an
+  endpoint (`processwire-abilities` skill). To let site users work on a content type through
+  MCP, add `'mcp' => [...]` to its template migration file (`processwire-mcp` skill).
+- Personal API keys (`pwk_…`, one per user, `auth_api_key` field) act as that user on every
+  API. `$config->apiKeys` are shared client keys without a user.
+- Access control is ProcessWire's own: roles, permissions and template access settings decide
+  what the API returns. Configure access there instead of adding checks in endpoint code.
+- JsonApi checks `$page->viewable(false)`, which skips the template-file check, so pages are
+  reachable through the API without template files. Use the same call in custom endpoints.
+- Return arrays (JSON), never HTML. Use absolute URLs (`httpUrl`) for pages and files.
+- With output formatting on, text fields that use `TextformatterEntities` come back
+  entity-encoded. For JSON, prefer raw values (`$page->of(false)` or `$page->getUnformatted()`)
+  and let the client handle escaping.
+- Rich text (`FieldtypeTextarea` with `contentType` 1) is delivered as HTML strings for the
+  client to render.
+
+## Schema migrations and module structure
+
+The schema (fields, templates, roles, permissions, template access) is managed by
+**RockMigrations config migrations**: one PHP file per item, deployed with the code and applied
+on each environment with `php site/modules/RockMigrations/migrate.php`. Don't create or change
+schema in the admin or with one-off scripts. Page content is not migrated.
+
+| Location | Names | Use for |
+|---|---|---|
+| `site/RockMigrations/{fields,templates,roles,permissions}/{name}.php` | as the file name (`body`) | Site-wide schema |
+| `site/modules/{Module}/RockMigrations/{type}/{name}.php` | prefixed (`mymodule_body`) | Schema a module owns |
+
+Examples: `site/RockMigrations/fields/summary.php`, `site/RockMigrations/templates/basic-page.php`.
+Workflows (add, change, export existing, rename/delete, deploy, debug): the
+`processwire-migrations` skill (`.agents/skills/processwire-migrations/`).
+
+New modules copy the structure of **`site/modules/Blueprint/`**. It has working examples of
+every file type, and its `AGENTS.md` lists the rules: file formats, prefixes, constants, hook
+files, additive changes, endpoint conventions.
+
+## Deployment
+
+Production runs in Docker: `Dockerfile`, `docker-compose.yml` (app + MariaDB) and `docker/`
+(Apache/PHP config, `entrypoint.sh`, `seed/`). On start the container imports
+`docker/seed/*.sql(.gz)` into an empty database and runs RockMigrations. `site/assets` is a
+volume. Steps for Dokploy (and Coolify): [DEPLOY.md](DEPLOY.md).
+
+---
+
+## Common Patterns
+
+```php
+// Check if page has a field with a value
+if($page->images->count()) { ... } // multiple images field
+if($page->image) { ... } // single image field
+if($page->get('body')) { ... } // textarea field
+if($page->body) { ... } // alias of above
+
+// Build a list of child pages for a JSON response
+$items = [];
+foreach($page->children('sort=title') as $child) {
+    $items[] = ['id' => $child->id, 'title' => $child->title, 'url' => $child->httpUrl];
+}
+
+// Create a new page
+$p = new Page();
+$p->template = 'product';
+$p->parent = $pages->get('/products/'); // or: $p->parent = '/products/';
+$p->title = 'New Product';
+$p->save();
+
+// Create a new page (alternate syntax, includes save)
+$p = $pages->new([
+    'template' => 'product',
+    'parent' => '/products/',
+    'title' => 'New product', 
+]); 
+
+// Output formatting
+$page->of(false);  // off — raw values (use when setting and saving values)
+$page->of(true);   // on  — formatted values (entity-encoded text, formatted dates, etc.)
+```
+
+---
+
+## Code Conventions
+
+- Database access: `$this->wire()->database` (property), not `$this->wire()->database()` (method call).
+- NullPage instances: use `$pages->newNullPage()`. Never `new NullPage()` directly (won't be wired).
+- Prefer strict comparisons: `=== null` over `!$var`, `array_key_exists()` over `isset()` where null is valid.
+- Hookable methods use the `___methodName()` triple-underscore prefix convention.
+- Indentation: tabs, not spaces.
+- Copyright year in file headers should be kept current.
+- ProcessWire coding style guide: <https://processwire.com/docs/more/coding-style-guide/>

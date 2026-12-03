@@ -1,0 +1,47 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+vendor/
+
+# Database dumps
+db/*
+!db/.gitkeep
+*.sql
+*.sql.gz
+
+# ProcessWire runtime data (site/assets)
+site/assets/active.php
+site/assets/cache/*
+site/assets/logs/*
+site/assets/sessions/*
+site/assets/backups/*
+site/assets/files/*
+!site/assets/*/.htaccess
+!site/assets/*/index.php
+
+# AgentTools runtime output (schema is managed by RockMigrations)
+site/assets/at/fields.txt
+site/assets/at/templates.txt
+site/assets/at/site-map*.json
+site/assets/at/jobs/*/*
+site/assets/at/schedules/*
+!site/assets/at/schedules/.htaccess
+
+# ProcessWire installer leftovers
+/install.php
+/site/install/
+
+# Front-end build output
+office/dist/
+pwa/dist/
+*.tsbuildinfo
+
+# Editors and OS
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

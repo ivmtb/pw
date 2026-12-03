@@ -1,0 +1,113 @@
+# P3 Framework – AI Agent Instructions
+
+## Project
+
+This project is **P3 Framework**: a base for building small business applications such as
+custom CRMs and ERPs. Design modules, schema and endpoints with that in mind: data-heavy
+back-office apps with users, roles and records, not content websites.
+
+P3 has three parts:
+
+| Part | Folder | Subdomain | What it is |
+|---|---|---|---|
+| **Core** | repo root (ProcessWire: `site/`, `wire/`) | `core.example.com` (or `crm.`, `erp.`… per project) | Headless ProcessWire: schema, business logic in modules, abilities, REST API, MCP server |
+| **Office** | `office/` | `office.example.com` | Custom admin dashboard (React + Vite) for managing the business |
+| **PWA** | `pwa/` | `app.example.com` | Mobile-optimized progressive web app (React + Vite) for employees or the end product's everyday users, with a simplified UI and a reduced feature set |
+
+Core must serve both front ends: keep logic in Core (modules, abilities), expose it through the
+API, and control who sees what with roles and permissions, not in the front ends.
+
+Office and PWA call Core cross-origin with session cookies. Their origins must be in the Auth
+module's `corsOrigins` with `corsCredentials` on, and production must use HTTPS
+(`SameSite=None` cookies). See `site/modules/Auth/AGENTS.md`.
+
+Front-end UI in Office and PWA is built in this order, with these skills:
+
+1. **Visual direction (`frontend-design` skill):** decided once, not per screen. Palette,
+   typefaces, radius and density go into `DESIGN.md` at the repo root, shared by Office and
+   PWA. Change it only when asked to rework the design.
+2. **Theme and components (`shadcn` skill):** `DESIGN.md` becomes the shadcn theme (preset and
+   CSS variables). Every screen is composed from shadcn components with semantic tokens; don't
+   restyle screens individually or invent a new look per feature.
+3. **Platform details (`modern-web-guidance` skill):** for HTML/CSS/browser APIs the components
+   don't cover (forms, accessibility, PWA, performance).
+
+Office and PWA share one front-end stack. Don't add libraries that overlap it:
+
+- React + Vite + TypeScript
+- TanStack Router (file-based routes), TanStack Query (server data), TanStack Table v9 (data grids)
+- Zod (API responses, forms, URL search params), React Hook Form with Zod
+- shadcn/ui on **Base UI** (style `base-vega`, Tabler icons `@tabler/icons-react`, Inter bundled via `@fontsource-variable/inter`)
+- Zustand only if global client state is really needed
+- PWA adds `vite-plugin-pwa` and a mobile-first layout (no offline support)
+
+Office: see `office/AGENTS.md` and the `office-app` skill. Node runs in DDEV (`ddev office …`).
+
+Front-end conventions (every project built on P3, Office and PWA alike):
+
+- **One folder per feature:** `src/features/{feature}/` with `api.ts` (zod schemas, query
+  keys, `queryOptions`, mutations for that feature), plus `columns.tsx`, `*-dialog.tsx`,
+  `*-form.tsx` and other components only that feature uses. Routes in `src/routes/` stay thin.
+  Features don't import from each other; shared code goes in `components/` or `lib/`.
+- **Two kinds of forms:** `components/page-form/` renders the ProcessWire admin's form for a
+  template from Core's schema (`?schema=1`): fields, labels, visibility and access come from
+  ProcessWire, so a migration changes the form. Keep it to that one purpose. Everything else
+  is a custom form in the feature folder, built from `components/custom-form/` (React Hook
+  Form + zod + shadcn `Field`).
+- **Data files, when it makes sense:** lists people configure or reword without touching
+  logic (navigation, menus, select options, widget labels) go in JSON: `src/data/{name}.json`
+  app-wide, `src/features/{feature}/{name}.json` for a feature, each parsed by a zod schema on
+  load. Logic, structure (form fields, columns), API-tied constants and one-off copy stay in code.
+
+For API orientation, key concepts, and usage examples, see [AGENTS.md](AGENTS.md).
+
+Keep the two files in sync: anything added to or changed in this file must also be added to
+or changed in `AGENTS.md`, so that agents other than Claude get the same instructions.
+
+## Headless setup
+
+This installation is headless: no front end, no HTML output. All content is consumed through
+the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` modules in `site/modules/`
+(see "Headless architecture" in AGENTS.md and each module's `AGENTS.md`).
+
+- Do not create template files, markup, CSS, JS, or `Page::render` hooks for the site. Front-end
+  code belongs only in `office/` and `pwa/`.
+- Templates and fields define the content schema only.
+- Custom endpoints are ApiRouter files: site-specific ones in `site/api/`, module ones in the
+  module's `api/` folder. They return arrays (JSON). Start each with a docblock and add
+  details in that folder's `_openapi.php` so they are documented in `/api/openapi/`.
+  See the `processwire-api-router` skill.
+- Hooks are files: `site/hooks/{name}.php` or a module's `hooks/{name}.php`, one hook per file,
+  attached by the `AutoloadHooks` module. See the `processwire-autoload-hooks` skill. Don't add hooks to `site/init.php`,
+  `site/ready.php` or a module's `init()`/`ready()`.
+- Control access with ProcessWire roles, permissions and template access, not in endpoint code.
+- Fields, templates, roles, permissions and template access are created only by RockMigrations
+  config migration files (`site/RockMigrations/` or a module's `RockMigrations/`), never in the
+  admin. See the `processwire-migrations` skill. New modules follow `site/modules/Blueprint/`
+  (see its `AGENTS.md` and the `processwire-blueprint` skill).
+
+## Documentation
+
+`API.md` files document developer- and agent-facing API usage for core classes and modules.
+They live alongside the code they document:
+
+- Core classes: `wire/core/[ClassName]/API.md`
+- Fieldtype modules: `wire/modules/Fieldtype/[FieldtypeName]/API.md`
+- Other modules: `wire/modules/[ModuleName]/API.md` or `wire/modules/[ModuleType]/[ModuleName]/API.md`
+- Site modules in `site/modules/`: `AGENTS.md` (for agents) + `README.md` (for humans), linked
+  from the root `AGENTS.md`. Add `API.md` only when other code is meant to call the module's
+  PHP methods (it is what `php index.php docs` and AgentTools index). HTTP endpoints are
+  documented in OpenAPI, not in API.md.
+
+Most Fieldtype modules also have a `[Type]Field.php` companion class (e.g. `TextField.php`,
+`ImageField.php`) with `@property` PHPDoc annotations for all configurable field settings.
+
+## Code Conventions
+
+- Database access: `$this->wire()->database` (property), not `$this->wire()->database()` (method call).
+- NullPage instances: use `$pages->newNullPage()` — never `new NullPage()` directly (won't be wired).
+- Prefer strict comparisons: `=== null` over `!$var`, `array_key_exists()` over `isset()` where null is valid.
+- Hookable methods use the `___methodName()` triple-underscore prefix convention.
+- Indentation: tabs, not spaces.
+- Copyright year in file headers should be kept current.
+- ProcessWire coding style guide: <https://processwire.com/docs/more/coding-style-guide/>

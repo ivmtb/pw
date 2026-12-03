@@ -1,0 +1,2 @@
+# Endpoints run only through /api/ (ApiRouter), never directly
+Require all denied

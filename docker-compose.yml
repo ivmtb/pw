@@ -1,0 +1,52 @@
+# ProcessWire (headless) + MariaDB
+# Works on Dokploy and Coolify (set the variables in their Environment tab) and with plain
+# `docker compose` (put the variables in a .env file next to this one). See DEPLOY.md.
+#
+# No ports are published: the platform's proxy (Traefik) routes your domain to app:80.
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-processwire}
+      DB_USER: ${DB_USER:-processwire}
+      DB_PASS: ${DB_PASS:?Set DB_PASS}
+      USER_AUTH_SALT: ${USER_AUTH_SALT:?Set USER_AUTH_SALT (same as the environment the database came from)}
+      TABLE_SALT: ${TABLE_SALT:?Set TABLE_SALT (same as the environment the database came from)}
+      HTTP_HOSTS: ${HTTP_HOSTS:?Set HTTP_HOSTS to your domain(s), comma-separated}
+      SESSION_NAME: ${SESSION_NAME:-pw}
+      DEBUG: ${DEBUG:-false}
+      TIMEZONE: ${TIMEZONE:-Europe/Sofia}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+    volumes:
+      - assets:/var/www/html/site/assets
+    expose:
+      - "80"
+
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-processwire}
+      MARIADB_USER: ${DB_USER:-processwire}
+      MARIADB_PASSWORD: ${DB_PASS:?Set DB_PASS}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASS:?Set DB_ROOT_PASS}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  assets:
+  db:

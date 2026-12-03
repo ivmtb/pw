@@ -1,0 +1,28 @@
+import {
+  IconLayoutDashboard,
+  IconLogout,
+  IconServerCog,
+  IconSettings,
+  IconStack2,
+  IconUserCircle,
+  type Icon,
+} from "@tabler/icons-react"
+
+/**
+ * Icons that data files (src/data/*.json, features' *.json) may name. Names are Tabler's
+ * (https://tabler.io/icons), e.g. "layout-dashboard" → IconLayoutDashboard.
+ * To use another icon in a JSON file, import it here and add it under its Tabler name.
+ * (Listing them keeps the bundle small: only these icons are included.)
+ */
+export const icons = {
+  "layout-dashboard": IconLayoutDashboard,
+  logout: IconLogout,
+  "server-cog": IconServerCog,
+  settings: IconSettings,
+  "stack-2": IconStack2,
+  "user-circle": IconUserCircle,
+} satisfies Record<string, Icon>
+
+export type IconName = keyof typeof icons
+
+export const iconNames = Object.keys(icons) as [IconName, ...IconName[]]

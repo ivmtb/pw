@@ -1,0 +1,5 @@
+[
+  { "value": "total", "label": "Blueprint items", "hint": "All items, drafts included" },
+  { "value": "drafts", "label": "Drafts", "hint": "Unpublished, only editors see them" },
+  { "value": "changedThisWeek", "label": "Changed this week", "hint": "Created or edited in the last 7 days" }
+]
