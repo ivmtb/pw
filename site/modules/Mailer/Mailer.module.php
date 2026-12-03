@@ -590,7 +590,7 @@ class Mailer extends WireData implements Module, ConfigurableModule {
 	public function documentTotal(array $data): ?float {
 		if (isset($data['totals']['total'])) return (float) $data['totals']['total'];
 		if (empty($data['items']) || !$this->wire()->modules->isInstalled('Pdf')) return null;
-		return (float) $this->wire()->modules->get('Pdf')->totals($data['items'])['total'];
+		return (float) $this->wire()->modules->get('Pdf')->totals($data['items'], (string) ($data['currency'] ?? ''))['total'];
 	}
 
 	/**

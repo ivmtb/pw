@@ -45,7 +45,8 @@ return $pdf->response($bytes, 'invoice-42.pdf');                   // in an ApiR
   templates are the one kind of markup allowed in this headless site.
 - **Data in, PDF out.** Templates only format the data they get. The calling module builds
   `$data` (queries, permissions, totals). Pass stored totals as `totals` instead of letting
-  the template recompute them.
+  the template recompute them. Compute those totals with the **Money** module
+  (`Money::totals()`, the same code `$pdf->totals()` uses), never with floats.
 - **Every template gets a `{name}.sample.php`** next to it returning sample data. Modules →
   Configure → Pdf previews templates with it (PDF and HTML buttons).
 - **Monochrome:** templates use black, grays and white only (`_base.css`), so they print well

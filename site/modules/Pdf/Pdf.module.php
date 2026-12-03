@@ -46,13 +46,13 @@ class Pdf extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title' => 'Pdf',
-			'version' => 106,
+			'version' => 107,
 			'summary' => 'Generates PDFs from PHP/HTML templates with mPDF (invoices, offers, reports)',
 			'author' => 'Ivan Milincic',
 			'icon' => 'file-pdf-o',
 			'singular' => true,
 			'autoload' => false,
-			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2'],
+			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'Money'],
 		];
 	}
 
@@ -481,34 +481,23 @@ class Pdf extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
-	 * Totals for invoice/offer line items
+	 * Totals for invoice/offer line items, computed exactly by the Money module
 	 *
 	 * Each item: `quantity`, `price` (net unit price), optional `discount` (percent) and
 	 * `taxRate` (percent). Business modules that already store totals should pass their own
-	 * numbers to the template instead.
+	 * numbers to the template instead. See Money::totals() for options and rounding.
 	 *
 	 * @param array $items
-	 * @return array `lines` (per item: net, tax, total), `net`, `taxes` (rate => amount), `tax`, `total`
+	 * @param string $currency ISO code (sets the decimal places); a symbol or '' uses the Money default
+	 * @param array $options Money::totals() options: `taxRounding`, `pricesIncludeTax`
+	 * @return array Decimal strings: `lines` (per item: net, tax, total), `net`, `rates`, `taxes` (rate => amount), `tax`, `total`
 	 *
 	 */
-	public function totals(array $items): array {
-		$result = ['lines' => [], 'net' => 0.0, 'taxes' => [], 'tax' => 0.0, 'total' => 0.0];
-		foreach ($items as $key => $item) {
-			$qty = (float) ($item['quantity'] ?? 1);
-			$price = (float) ($item['price'] ?? 0);
-			$discount = (float) ($item['discount'] ?? 0);
-			$rate = (float) ($item['taxRate'] ?? 0);
-			$net = round($qty * $price * (1 - $discount / 100), 2);
-			$tax = round($net * $rate / 100, 2);
-			$result['lines'][$key] = ['net' => $net, 'tax' => $tax, 'total' => $net + $tax];
-			$result['net'] += $net;
-			$result['tax'] += $tax;
-			$rateKey = (string) $rate;
-			$result['taxes'][$rateKey] = ($result['taxes'][$rateKey] ?? 0) + $tax;
-		}
-		$result['total'] = $result['net'] + $result['tax'];
-		ksort($result['taxes'], SORT_NUMERIC);
-		return $result;
+	public function totals(array $items, string $currency = '', array $options = []): array {
+		if (preg_match('/^[A-Za-z]{3}$/', $currency)) $options['currency'] ??= $currency;
+		/** @var Money $money */
+		$money = $this->wire()->modules->get('Money');
+		return $money->totals($items, $options);
 	}
 
 	/**

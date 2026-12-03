@@ -178,7 +178,7 @@ Partials (built-in, render with `$pdf->renderHtml()`):
 | `date($value, ?string $format = null)` | `string` | Timestamp, date string or `DateTimeInterface` in the configured format; `''` for empty |
 | `spacingFactor($spacing = null)` | `float` | The Spacing setting (or `$spacing`) as a factor |
 | `scaleSpacing(string $html, float $factor)` | `string` | Multiplies CSS margins and paddings in the HTML; `fromHtml()` calls it |
-| `totals(array $items)` | `array` | `['lines' => [i => [net, tax, total]], 'net', 'taxes' => [rate => amount], 'tax', 'total']` |
+| `totals(array $items, string $currency = '', array $options = [])` | `array` | Exact totals from the **Money** module (`Money::totals()`), decimal strings: `['lines' => [i => [net, tax, total]], 'net', 'rates', 'taxes' => [rate => amount], 'tax', 'total', 'currency']` |
 
 Pass `totals` in the data when your module already stores invoice totals, so the PDF shows
 exactly the stored numbers; `totals()` is only a fallback.

@@ -1,0 +1,13 @@
+{
+    "description": "Money module dependencies. vendor/ is committed: after `composer update`, commit vendor/ too.",
+    "require": {
+        "brick/money": "^0.10",
+        "brick/math": "~0.13.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.2"
+        }
+    }
+}

@@ -22,7 +22,7 @@ namespace ProcessWire;
 
 $items = array_values($items ?? []);
 $currency = (string) ($currency ?? '');
-$totals = $totals ?? $pdf->totals($items);
+$totals = $totals ?? $pdf->totals($items, $currency);
 $labels = ($labels ?? []) + [
 	'no' => '#',
 	'description' => 'Description',

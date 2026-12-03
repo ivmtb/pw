@@ -95,6 +95,9 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   installed WireMail module: `WireMailTransport` (SMTP, Amazon SES or Resend, chosen with
   their credentials in its module settings; `processwire-wiremail` skill). Never put SMTP or
   provider code in Mailer or a feature.
+- Money is computed with the `Money` module (exact decimals with brick/money; amounts, VAT,
+  document totals, allocation, formatting) and stored in FieldtypeDecimal fields, never as
+  floats. See `site/modules/Money/AGENTS.md` and the `processwire-money` skill.
 
 ## Documentation
 
