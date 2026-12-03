@@ -98,6 +98,13 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
 - Money is computed with the `Money` module (exact decimals with brick/money; amounts, VAT,
   document totals, allocation, formatting) and stored in FieldtypeDecimal fields, never as
   floats. See `site/modules/Money/AGENTS.md` and the `processwire-money` skill.
+- Multi-language: the language of an API request is `?lang={name}` (a ProcessWire language
+  name, e.g. `es`); without it, the default language. Nothing else picks it: no headers, and
+  never the user's saved language. Auth applies it to every API (JsonApi, ApiRouter, Abilities,
+  Mcp, OpenApi), so endpoints just read values, labels and `__()` in the current language and
+  never parse `?lang` themselves. Languages are installed by `site/RockMigrations/beforeAssets.php`;
+  `__()` translations are committed in `site/languages/{name}.csv`. See "Request language" in
+  `site/modules/Auth/AGENTS.md` and the `processwire-multilanguage` skill.
 
 ## Documentation
 

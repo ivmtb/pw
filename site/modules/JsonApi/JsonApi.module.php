@@ -75,6 +75,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	/** How many levels of page references are expanded with their fields (?depth=, 0-3). */
 	protected int $refDepth = 1;
 
+	/** ?translations=1: multi-language values as { language name: value } (see textValue(), formatFile()) */
+	protected bool $translations = false;
+
 	/** IDs of the pages currently being expanded, to stop reference cycles. */
 	protected array $refChain = [];
 
@@ -87,7 +90,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title'    => 'JSON API',
-			'version'  => 311,
+			'version'  => 313,
 			'summary'  => 'JSON REST API for pages, templates and fields, built for headless front-ends. Authentication via the Auth module.',
 			'author'   => 'Ivan Milincic',
 			'singular' => true,
@@ -143,12 +146,12 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 		try {
-			$this->applyLanguage();
 			$depth = $this->wire()->input->get('depth');
 			if ($depth !== null) {
 				if (!ctype_digit((string) $depth) || (int) $depth > 3) throw new JsonApiException('depth must be 0, 1, 2 or 3', 400);
 				$this->refDepth = (int) $depth;
 			}
+			$this->translations = $this->wire()->input->get->bool('translations');
 			$this->dispatch($path === '' ? [] : explode('/', $path), $method);
 		} catch (JsonApiException $e) {
 			$this->respond($e->getCode(), array_filter([
@@ -294,14 +297,30 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	// ─────────────────────────────────────────────────────────────────
 
 	/**
+	 * The site's languages: [{ name, title, default }], empty without LanguageSupport
+	 *
+	 * `name` is the value for ?lang. `title` is in the request language.
+	 */
+	public function getLanguages(): array {
+		$languages = $this->wire()->languages;
+		if (!$languages) return [];
+		$out = [];
+		foreach ($languages as $language) {
+			/** @var Language $language */
+			$out[] = ['name' => $language->name, 'title' => (string) $language->getFormatted('title'), 'default' => $language->isDefault()];
+		}
+		return $out;
+	}
+
+	/**
 	 * Endpoint index for GET {prefix}
 	 */
 	public function ___getIndex(): array {
 		$p = $this->getPrefix();
 		$endpoints = [
-			['GET',    "{$p}pages/",                          'List pages. Query: template, parent, ancestor, q, status, selector, sort, limit, start, fields, depth, lang'],
+			['GET',    "{$p}pages/",                          'List pages. Query: template, parent, ancestor, q, status, selector, sort, limit, start, fields, depth, translations'],
 			['POST',   "{$p}pages/",                          'Create a page. Body: { template, parent, name?, title?, published?, hidden?, fields? }'],
-			['GET',    "{$p}pages/{id}/",                     'Get a page with its field values. Query: fields, depth (0-3, referenced pages expanded), schema, lang'],
+			['GET',    "{$p}pages/{id}/",                     'Get a page with its field values. Query: fields, depth (0-3, referenced pages expanded), schema, translations'],
 			['GET',    "{$p}pages/{path}/",                   'Get a page by path, e.g. pages/about/team/'],
 			['PATCH',  "{$p}pages/{id}/",                     'Update a page (PUT is an alias). Body: { name?, parent?, published?, hidden?, title?, fields? }'],
 			['DELETE', "{$p}pages/{id}/",                     'Move a page to the trash. Query: permanent=1 to delete it'],
@@ -321,6 +340,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			'prefix'    => $p,
 			'endpoints' => array_map(fn($e) => ['method' => $e[0], 'path' => $e[1], 'description' => $e[2]], $endpoints),
 		];
+
+		// Languages for ?lang={name} (applied by Auth to every API request); none without LanguageSupport
+		$out['languages'] = $this->getLanguages();
 
 		// Auth endpoints, so a front-end can discover everything from one URL
 		$authPath = rtrim($this->wire()->config->urls->root, '/') . Auth::urlPath;
@@ -992,12 +1014,35 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	 *
 	 * Fields using TextformatterEntities return their raw value, since JSON clients do
 	 * their own escaping. Other fields (rich text, Markdown) return their formatted value.
+	 * With ?translations=1, a multi-language field returns every language (textTranslations()),
+	 * unless $translatable is false (page and reference `title`, which stay display strings).
 	 */
-	protected function textValue(Page $page, Field $field): string {
+	protected function textValue(Page $page, Field $field, bool $translatable = true): string|object {
+		if ($translatable && $this->translations && $field->type instanceof FieldtypeLanguageInterface && $this->wire()->languages) {
+			return $this->textTranslations($page, $field);
+		}
 		$formatters = (array) $field->get('textformatters');
 		return in_array('TextformatterEntities', $formatters, true)
 			? (string) $page->getUnformatted($field->name)
 			: (string) $page->getFormatted($field->name);
+	}
+
+	/**
+	 * ?translations=1: a multi-language field's stored value in every language
+	 *
+	 * { "default": "…", "es": "…" }, the shape PATCH accepts. Values are the stored ones
+	 * (unformatted, no fallback): an empty translation is "", not the default language's text.
+	 */
+	protected function textTranslations(Page $page, Field $field): object {
+		$value = $page->getUnformatted($field->name);
+		$out = [];
+		foreach ($this->wire()->languages as $language) {
+			/** @var Language $language */
+			$out[$language->name] = $value instanceof LanguagesValueInterface
+				? (string) $value->getLanguageValue($language->id)
+				: ($language->isDefault() ? (string) $value : '');
+		}
+		return (object) $out;
 	}
 
 	/**
@@ -1023,7 +1068,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		$data = [
 			'url'         => $file->httpUrl(),
 			'basename'    => $file->basename,
-			'description' => (string) $file->description,
+			'description' => $this->translations && $this->wire()->languages
+				? (object) $file->description(true, true)
+				: (string) $file->description,
 			'tags'        => array_values(array_filter(explode(' ', (string) $file->tags))),
 			'ext'         => $file->ext,
 			'filesize'    => (int) $file->filesize,
@@ -1347,7 +1394,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 					foreach ($row['description'] as $langName => $text) {
 						$language = $this->wire()->languages->get((string) $langName);
 						if (!$language || !$language->id) { $this->errors["$rowKey.description"] = "Unknown language '$langName'"; continue 2; }
-						$file->description((string) $text, $language);
+						$file->description($language, (string) $text);
 					}
 				} elseif (is_string($row['description']) || $row['description'] === null) {
 					$file->description = (string) $row['description'];
@@ -1438,7 +1485,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		return [
 			'id'          => $page->id,
 			'name'        => $page->name,
-			'title'       => $page->template->fieldgroup->hasField('title') ? $this->textValue($page, $page->template->fieldgroup->getField('title')) : $page->name,
+			'title'       => $page->template->fieldgroup->hasField('title') ? $this->textValue($page, $page->template->fieldgroup->getField('title'), false) : $page->name,
 			'path'        => $page->path,
 			'template'    => $page->template->name,
 			'parentId'    => $page->parent_id,
@@ -1510,7 +1557,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		return [
 			'id'       => $page->id,
 			'name'     => $page->name,
-			'title'    => $page->template->fieldgroup->hasField('title') ? $this->textValue($page, $page->template->fieldgroup->getField('title')) : $page->name,
+			'title'    => $page->template->fieldgroup->hasField('title') ? $this->textValue($page, $page->template->fieldgroup->getField('title'), false) : $page->name,
 			'path'     => $page->path,
 			'template' => $page->template->name,
 		];
@@ -1941,18 +1988,6 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		if ($raw === '') return null;
 		if ($raw === '*') return ['*'];
 		return array_values(array_filter(array_map([$this->wire()->sanitizer, 'fieldName'], explode(',', $raw))));
-	}
-
-	/**
-	 * Switch the user's language for this request from ?lang={name}
-	 */
-	protected function applyLanguage(): void {
-		$lang = (string) $this->wire()->input->get->name('lang');
-		if ($lang === '') return;
-		$languages = $this->wire()->languages;
-		$language  = $languages ? $languages->get($lang) : null;
-		if (!$language || !$language->id) throw new JsonApiException("Unknown language '$lang'", 400);
-		$this->wire()->user->language = $language;
 	}
 
 	/**

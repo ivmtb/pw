@@ -44,7 +44,8 @@ Admin pages and the trash are never returned.
 | `sort` | `-created,title` | Comma-separated, `-` for descending. Default `sort` |
 | `limit`, `start` | `25`, `0` | Max 200 |
 | `fields` | `title,image` or `*` | Add field values to each item |
-| `lang` | `de` | Language for values (LanguageSupport) |
+| `lang` | `es` | Language (see [Languages](#languages)). Default language without it |
+| `translations` | `1` | Multi-language values with every language (see [Languages](#languages)) |
 | `pretty` | `1` | Pretty-printed JSON |
 
 List response: `{ total, start, limit, count, items: [page…] }`.
@@ -52,7 +53,7 @@ List response: `{ total, start, limit, count, items: [page…] }`.
 ### Single page query parameters
 
 `fields=a,b` (default all), `depth=0-3` (default 1, see below), `schema=1` (adds `schema`, the template's
-field schema), `lang`, `pretty`. `depth` also applies to list items requested with `fields`.
+field schema), `lang` and `translations` (see [Languages](#languages)), `pretty`. `depth` also applies to list items requested with `fields`.
 
 ## Page shape
 
@@ -103,7 +104,7 @@ value read from the API can be sent back.
 
 | kind | Read | Write |
 |---|---|---|
-| `text`, `textarea`, `email`, `url`, `selector` | string. Not HTML-entity encoded | string or `null`. Multi-language: `{ "default": "…", "de": "…" }` |
+| `text`, `textarea`, `email`, `url`, `selector` | string. Not HTML-entity encoded. Multi-language: the request language's value, or `{ "default": "…", "es": "…" }` with `?translations=1` | string or `null`. Multi-language: a string sets the request language's value; `{ "default": "…", "es": "…" }` sets several |
 | `richtext` (textarea with HTML) | HTML string (formatted) | HTML string |
 | `integer` | number or `null` | number or `null`; field `min`/`max` enforced |
 | `float` | number or `null` | number or `null` |
@@ -163,6 +164,38 @@ everything and returns `422` with per-field messages:
 and an optional `description`. Field extensions, `maxFiles` and `maxFilesize` are enforced.
 Images are scaled down to the field's `maxWidth`/`maxHeight`. On single-file fields an upload
 replaces the existing file. Returns `201` with `{ field, value }`.
+
+## Languages
+
+The request language is `?lang={name}` (e.g. `es`), or the default language without it. Auth
+sets it for every API (see "Request language" in `site/modules/Auth/AGENTS.md`), so JsonApi
+has no language code of its own. An unknown name returns `400`.
+
+- **Reading:** a multi-language field (`multilanguage: true` in its descriptor) returns the
+  value in the request language, as a plain string. An empty translation falls back to the
+  default language unless the field is set to stay blank. Labels, descriptions and notes in
+  the schema, file descriptions and option titles are in the request language too.
+- **Writing:** a plain string is saved in the request language only; other languages keep
+  their values. `PATCH /api/pw/pages/1042/?lang=es` with `{"fields": {"title": "Hola"}}`
+  changes only the Spanish title. An object `{ "default": "…", "es": "…" }` sets the listed
+  languages whatever `?lang` is (also for file and image `description`).
+- **Editing every translation:** `?translations=1` on a page read (or a list with `fields`)
+  returns each multi-language field as `{ "default": "…", "es": "…" }`, and file and image
+  `description` the same way: the exact shape PATCH accepts, so a form reads once and sends
+  the object back. Values are the stored ones, with no fallback: a missing translation is
+  `""`, not the default language's text. Other fields, the page's top-level `title` and the
+  `title` of compact references stay as usual (strings in the `?lang` language), and so do
+  labels in `?schema=1`. `translations` is a JsonApi output option; `?lang` still sets the
+  request language:
+
+  ```
+  GET /api/pw/pages/1042/?schema=1&translations=1&lang=es
+  → "fields": { "title": { "default": "Hello", "es": "Hola" }, "price": "10.00" }, labels in Spanish
+  PATCH /api/pw/pages/1042/   { "fields": { "title": { "default": "Hello", "es": "¡Hola!" } } }
+  ```
+- **Discovery:** `GET /api/pw/` has `languages`: `[{ "name": "default", "title": "Default",
+  "default": true }, { "name": "es", "title": "Español", "default": false }]`; empty without
+  LanguageSupport. `name` is the value for `?lang`.
 
 ## Schema
 

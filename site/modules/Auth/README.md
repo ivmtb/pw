@@ -14,6 +14,7 @@ Headless authentication module for ProcessWire. Provides session-based login end
 - Works with cross-domain front-ends (ProcessWire sends SameSite=None cookies)
 - Per-API login requirement (JsonApi, ApiRouter)
 - Required by ApiRouter and JsonApi (all auth settings live here)
+- Request language for every API: `?lang=es`, the default language without it (see below)
 
 ---
 
@@ -314,11 +315,29 @@ carrying a valid API key are exempt. Missing or invalid tokens get `403`.
 
 ---
 
+## Request language
+
+Every API request is answered in one language: the one named by `?lang` (a ProcessWire
+language name such as `es`), or the default language without it. No headers are read and the
+user's saved language is never used, so the same URL gives the same language to everyone.
+
+```
+GET /api/pw/pages/1042/?lang=es     → Spanish values and labels
+GET /api/pw/pages/1042/             → default language
+GET /api/pw/pages/1042/?lang=xx     → 400 Unknown language 'xx'
+```
+
+`authorizeApiRequest()` applies it, so JsonApi, ApiRouter endpoints, Abilities, Mcp and OpenApi
+all follow it without code of their own. The user's language is changed for the request only
+and never saved. `user.language` in `/api/auth/me/` stays the user's saved preference: a front
+end can read it and send it as `?lang`.
+
 ## Public Service API
 
 API modules authenticate with a single call. It sends CORS headers, answers `OPTIONS`
-preflight with `204`, then checks the API key, login and CSRF. When it returns `false`,
-the response (`204`, `401` or `403` JSON) has already been sent and the caller must stop:
+preflight with `204`, then checks the API key, login and CSRF, and sets the request language.
+When it returns `false`, the response (`204`, `400`, `401` or `403` JSON) has already been sent
+and the caller must stop:
 
 ```php
 /** @var Auth $auth */

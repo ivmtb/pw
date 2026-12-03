@@ -74,6 +74,9 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	/** True when the request sent a personal API key (pwk_…) that doesn't match any user. */
 	protected bool $apiKeyRejected = false;
 
+	/** Users' saved languages, keyed by user ID, kept before applyRequestLanguage() replaces them for the request. */
+	protected array $profileLanguages = [];
+
 	// ─────────────────────────────────────────────────────────────────
 	// Module info & config defaults
 	// ─────────────────────────────────────────────────────────────────
@@ -81,7 +84,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title'        => 'Auth',
-			'version'      => 205,
+			'version'      => 206,
 			'summary'      => 'Headless authentication: login endpoints plus CORS, API key, login and CSRF checks for all API modules.',
 			'autoload'     => true,
 			'singular'     => true,
@@ -189,7 +192,60 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			return false;
 		}
 
+		return $this->applyRequestLanguage();
+	}
+
+	/**
+	 * Set the language for this request: ?lang={name}, or the default language without it
+	 *
+	 * The language is a property of the request only. A user's saved language (their
+	 * profile setting) is never used and never changed: the current user's language is
+	 * set quietly, so saving the user can't store it. Called by authorizeApiRequest(),
+	 * so every API module (JsonApi, ApiRouter and the modules it routes to, OpenApi)
+	 * works in the same language, and by the /me, /session and /login endpoints.
+	 *
+	 * Without LanguageSupport installed, no ?lang is a no-op and any ?lang is unknown.
+	 *
+	 * @return bool False when ?lang names an unknown language (400 already sent)
+	 */
+	public function applyRequestLanguage(): bool {
+		$language = $this->getRequestLanguage();
+		if ($language === false) {
+			$this->json(['success' => false, 'message' => "Unknown language '" . $this->requestedLanguageName() . "'"], 400);
+			return false;
+		}
+		if ($language === null) return true;
+
+		$user = $this->wire()->user;
+		if (!array_key_exists($user->id, $this->profileLanguages)) {
+			$saved = $user->get('language');
+			$this->profileLanguages[$user->id] = $saved instanceof Language && $saved->id ? $saved : null;
+		}
+		$user->setQuietly('language', $language);
 		return true;
+	}
+
+	/**
+	 * The language requested with ?lang={name}, the default language without it
+	 *
+	 * @return Language|null|false Null when LanguageSupport is not installed and no ?lang
+	 *   was given, false when ?lang names a language that doesn't exist
+	 */
+	public function getRequestLanguage(): Language|null|false {
+		$name      = $this->requestedLanguageName();
+		$languages = $this->wire()->languages;
+		if ($name === '') return $languages ? $languages->getDefault() : null;
+		if (!$languages) return false;
+		$language = $languages->get($this->wire()->sanitizer->pageName($name));
+		return $language instanceof Language && $language->id && $language->name === $name ? $language : false;
+	}
+
+	/**
+	 * Raw value of ?lang ('' when absent or empty)
+	 */
+	protected function requestedLanguageName(): string {
+		$value = $this->wire()->input->get('lang');
+		return is_string($value) ? trim($value) : '';
 	}
 
 	/**
@@ -466,7 +522,8 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	 */
 	public function ___getUserData(User $user): array {
 		$isSuperuser = $user->isSuperuser();
-		$language    = $user->get('language');
+		// The saved preference, not the request language set by applyRequestLanguage()
+		$language    = array_key_exists($user->id, $this->profileLanguages) ? $this->profileLanguages[$user->id] : $user->get('language');
 
 		// Superusers have every permission, not only those their roles list
 		$permissions = $isSuperuser
@@ -703,6 +760,12 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			return;
 		}
 
+		// Reject an unknown ?lang before logging in; the language is applied after login
+		if ($this->getRequestLanguage() === false) {
+			$this->applyRequestLanguage(); // sends the 400
+			return;
+		}
+
 		$session = $this->wire()->session;
 		$user    = $this->wire()->users->get('include=all, ' . ($byEmail ? 'email=' : 'name=') . $san->selectorValue($value));
 
@@ -711,6 +774,8 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			$this->json(['success' => false, 'message' => 'Invalid credentials'], 401);
 			return;
 		}
+
+		$this->applyRequestLanguage();
 
 		// ProcessWire resets CSRF tokens on login, so return the new one.
 		$csrf = $session->CSRF();
@@ -739,6 +804,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	public function me(HookEvent $event): void {
 		if (!$this->allowMethod('GET')) return;
 		if (!$this->applyPersonalApiKey()) return;
+		if (!$this->applyRequestLanguage()) return;
 
 		$user = $this->wire()->user;
 
@@ -755,6 +821,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	public function session(HookEvent $event): void {
 		if (!$this->allowMethod('GET')) return;
 		if (!$this->applyPersonalApiKey()) return;
+		if (!$this->applyRequestLanguage()) return;
 		$this->json(['authenticated' => $this->wire()->user->isLoggedin()]);
 	}
 

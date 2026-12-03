@@ -1,6 +1,6 @@
 ---
 name: processwire-json-api
-description: Workflows for the headless ProcessWire JsonApi module (site/modules/JsonApi, /api/pw/). Use when writing front-end code that reads or writes pages through /api/pw/ (lists, filters, page references, repeaters, FieldsetPage, file uploads, validation errors), when adding support for a new or third-party fieldtype to JsonApi, or when changing JsonApi and testing that reading, writing and uploads still work.
+description: Workflows for the headless ProcessWire JsonApi module (site/modules/JsonApi, /api/pw/). Use when writing front-end code that reads or writes pages through /api/pw/ (lists, filters, page references, repeaters, FieldsetPage, file uploads, validation errors), reading or writing multi-language values (?lang), when adding support for a new or third-party fieldtype to JsonApi, or when changing JsonApi and testing that reading, writing and uploads still work.
 ---
 
 # ProcessWire JsonApi workflows
@@ -23,6 +23,11 @@ Every page-like object is `{ id, …, fields: { … } }`: pages, referenced page
 `{ total, start, limit, count, items }`. Errors are `{ success: false, message, errors? }`;
 `422` means validation failed, with `errors` keyed by field path (`gallery.0.title`).
 Read and write use the same format, so a GET response can be sent back as a PATCH.
+Multi-language fields read and write the `?lang` language (default without it) as plain
+strings; `{ "default": "…", "es": "…" }` writes several at once. To edit all translations,
+read with `?translations=1` (same object shape, stored values without fallback) and send it
+back. `GET /api/pw/` lists the languages. See "Languages" in
+`site/modules/JsonApi/AGENTS.md` and the `processwire-multilanguage` skill.
 
 ---
 

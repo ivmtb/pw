@@ -103,7 +103,9 @@ return [
    letter (`text`, `textarea`, `integer`, `checkbox`, `email`, `URL`, `datetime`, `page`,
    `image`, `file`, `options`, `repeater`, `pageTitle`, …), or the full class name. A Fieldtype
    module that isn't installed yet is installed automatically. Add `*Language`
-   (`'text*Language'`) to get the multi-language type when LanguageSupport is installed. If you don't know a setting's key or value, configure
+   (`'text*Language'`) to get the multi-language type. LanguageSupport and the site's languages
+   are installed by `site/RockMigrations/beforeAssets.php` (`$rm->addLanguage('es', 'Español')`);
+   add a language there (`processwire-multilanguage` skill: translated labels, language IDs). If you don't know a setting's key or value, configure
    the field in the admin first and export it (workflow 4).
 4. **Add it to templates** (workflow 2). A field that no template uses is never shown.
 5. **Run and verify** (workflow 8).

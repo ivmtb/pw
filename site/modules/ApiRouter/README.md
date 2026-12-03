@@ -135,7 +135,7 @@ apply) are added automatically.
 | Status | When | Body |
 |---|---|---|
 | 200 | Endpoint returned an array | the array as JSON |
-| 400 | Invalid JSON body | `{"success": false, "message": "Request body is not valid JSON"}` |
+| 400 | Invalid JSON body, or unknown `?lang` | `{"success": false, "message": "…"}` |
 | 401 / 403 | Auth rejected the request, or `requireLogin()` / `requirePermission()` | `{"success": false, "message": "…"}` |
 | 404 | No route | `{"success": false, "message": "Not found"}` |
 | 405 | Route exists, method doesn't | `{"success": false, "message": "Method not allowed"}` + `Allow` header |

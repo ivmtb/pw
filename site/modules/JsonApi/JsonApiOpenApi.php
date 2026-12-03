@@ -77,6 +77,7 @@ class JsonApiOpenApi extends Wire {
 		$q        = fn(string $name, string $description, array $schema = ['type' => 'string']) => ['name' => $name, 'in' => 'query', 'required' => false, 'description' => $description, 'schema' => $schema];
 		$path     = fn(string $name, string $description, array $schema = ['type' => 'integer']) => ['name' => $name, 'in' => 'path', 'required' => true, 'description' => $description, 'schema' => $schema];
 
+		$translations = $q('translations', 'Multi-language fields (and file descriptions) as { language name: value } with the stored value of every language, the shape PATCH accepts. For editing translations. Page and reference title stay strings', ['type' => 'boolean']);
 		$listParams = [
 			$q('template', 'Template name, or several separated by |'),
 			$q('parent', 'Direct parent: ID or path'),
@@ -89,13 +90,13 @@ class JsonApiOpenApi extends Wire {
 			$q('start', 'Offset', ['type' => 'integer', 'minimum' => 0]),
 			$q('fields', 'Add field values to each item: comma-separated names, or *'),
 			$q('depth', 'Levels of page references expanded with their fields (default 1)', ['type' => 'integer', 'minimum' => 0, 'maximum' => 3]),
-			$q('lang', 'Language name for values (LanguageSupport)'),
+			$translations,
 		];
 		$pageParams = [
 			$q('fields', 'Only these fields: comma-separated names (default all)'),
 			$q('depth', 'Levels of page references expanded with their fields (default 1)', ['type' => 'integer', 'minimum' => 0, 'maximum' => 3]),
 			$q('schema', 'Add "schema": the template\'s field descriptors for this page and the current user ({ order, fields } keyed by field name, with viewable/editable). For building forms', ['type' => 'boolean']),
-			$q('lang', 'Language name for values (LanguageSupport)'),
+			$translations,
 		];
 		$idParam = $path('id', 'Page ID');
 		$pageWithSchema = ['allOf' => [$ref('AnyPage'), ['type' => 'object', 'properties' => [
@@ -105,7 +106,11 @@ class JsonApiOpenApi extends Wire {
 		$paths = [
 			$p => ['get' => [
 				'tags' => ['Pages'], 'summary' => 'Endpoint index',
-				'responses' => ['200' => $response('Endpoints of this API, the Auth endpoints and ApiRouter routes', ['type' => 'object', 'additionalProperties' => true])],
+				'responses' => ['200' => $response('Endpoints of this API, the site\'s languages, the Auth endpoints and ApiRouter routes', ['type' => 'object', 'additionalProperties' => true, 'properties' => [
+					'languages' => ['type' => 'array', 'description' => 'Values for ?lang. Empty without LanguageSupport', 'items' => ['type' => 'object', 'required' => ['name', 'title', 'default'], 'properties' => [
+						'name' => ['type' => 'string'], 'title' => ['type' => 'string'], 'default' => ['type' => 'boolean'],
+					]]],
+				]])],
 			]],
 			"{$p}pages/" => [
 				'get' => [
@@ -270,7 +275,7 @@ class JsonApiOpenApi extends Wire {
 		$this->schemas['File'] = [
 			'type' => 'object', 'required' => ['url', 'basename', 'description', 'tags', 'ext', 'filesize', 'modified'],
 			'properties' => [
-				'url' => ['type' => 'string', 'format' => 'uri'], 'basename' => ['type' => 'string'], 'description' => ['type' => 'string'],
+				'url' => ['type' => 'string', 'format' => 'uri'], 'basename' => ['type' => 'string'], 'description' => ['oneOf' => [['type' => 'string'], ['type' => 'object', 'description' => 'With ?translations=1 (LanguageSupport): by language name', 'additionalProperties' => ['type' => 'string']]]],
 				'tags' => ['type' => 'array', 'items' => ['type' => 'string']], 'ext' => ['type' => 'string'],
 				'filesize' => ['type' => 'integer'], 'modified' => $date,
 			],
@@ -457,11 +462,15 @@ class JsonApiOpenApi extends Wire {
 		$nullable = fn(array $schema) => ['oneOf' => [$schema, ['type' => 'null']]];
 		$multiple = $this->isMultiple($field, $kind);
 		$listOr   = fn(array $item) => $multiple ? ['type' => 'array', 'items' => $item] : $nullable($item);
+		// Multi-language: a string in the ?lang language, or { language name: value } with ?translations=1
+		$lang     = fn(array $schema) => $field->type instanceof FieldtypeLanguageInterface
+			? ['oneOf' => [$schema, ['type' => 'object', 'description' => 'With ?translations=1: stored value by language name', 'additionalProperties' => $schema]]]
+			: $schema;
 
 		switch ($kind) {
 			case 'text':
 			case 'textarea':
-				return ['type' => 'string'];
+				return $lang(['type' => 'string']);
 			case 'email':
 				return ['type' => 'string', 'format' => 'email'];
 			case 'url':
@@ -469,7 +478,7 @@ class JsonApiOpenApi extends Wire {
 			case 'selector':
 				return ['type' => 'string', 'description' => 'ProcessWire selector'];
 			case 'richtext':
-				return ['type' => 'string', 'contentMediaType' => 'text/html'];
+				return $lang(['type' => 'string', 'contentMediaType' => 'text/html']);
 			case 'integer':
 				return array_filter([
 					'type' => ['integer', 'null'],

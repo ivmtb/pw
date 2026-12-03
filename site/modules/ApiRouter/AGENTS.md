@@ -83,6 +83,15 @@ client's file name or MIME type.
 | `$apiModule` | The module instance for module endpoints, `null` for site endpoints |
 | `$apiClient` | API key client name (Auth), or `null` |
 
+## Language
+
+The request language is `?lang={name}` (e.g. `es`), or the default language without it. Auth
+sets it before the endpoint runs (unknown name: `400`), so `$user->language`, formatted values,
+`getLabel()`, `__()` and Mailer/Pdf output in the endpoint already follow it. Don't read
+`?lang` or headers in an endpoint and don't set `$user->language`; `lang` is reserved as a
+query parameter name. OpenApi adds the `lang` parameter to every endpoint, so `_openapi.php`
+doesn't document it. See "Request language" in `site/modules/Auth/AGENTS.md`.
+
 ## Helpers and errors
 
 ```php

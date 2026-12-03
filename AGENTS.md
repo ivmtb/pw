@@ -76,7 +76,11 @@ This file orients AI agents working on ProcessWire-based projects.
 > credentials in its module settings; `processwire-wiremail` skill). Never put SMTP or provider code
 > in Mailer or a feature. Money is computed with the `Money` module (exact decimals with
 > brick/money; amounts, VAT, document totals, allocation, formatting) and stored in
-> FieldtypeDecimal fields, never as floats (`processwire-money` skill).
+> FieldtypeDecimal fields, never as floats (`processwire-money` skill). The language of an API
+> request is `?lang={name}` (e.g. `es`), the default language without it: no headers, never the
+> user's saved language. Auth applies it to every API, so endpoints never parse `?lang`
+> themselves (see [Headless architecture](#headless-architecture) and the
+> `processwire-multilanguage` skill).
 
 ---
 
@@ -393,6 +397,16 @@ Guidelines:
   and let the client handle escaping.
 - Rich text (`FieldtypeTextarea` with `contentType` 1) is delivered as HTML strings for the
   client to render.
+- **Language** is per request: `?lang={name}` (a language page name such as `es`), or the
+  default language without it. Nothing else selects it: no `Accept-Language` or other
+  headers, and never the user's saved language (that is only a preference front ends read
+  from `/api/auth/me/` and send back as `?lang`). Auth sets it after its checks, on every API,
+  so in an endpoint `$user->language`, formatted values, field labels and `__()` already
+  follow it. An unknown name returns `400`. The user's language is set quietly, so saving the
+  user never stores it. Languages are installed by `site/RockMigrations/beforeAssets.php`;
+  `GET /api/pw/` lists them (`languages`). Translations of `__()` strings are committed in
+  `site/languages/{name}.csv` and imported by `site/RockMigrations/afterData.php`. See
+  "Request language" in `site/modules/Auth/AGENTS.md` and the `processwire-multilanguage` skill.
 
 ## Schema migrations and module structure
 

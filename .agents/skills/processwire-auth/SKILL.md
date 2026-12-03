@@ -1,6 +1,6 @@
 ---
 name: processwire-auth
-description: Workflows for the headless ProcessWire Auth module (site/modules/Auth) and the APIs that authenticate through it (JsonApi, ApiRouter). Use when setting up roles, permissions or template access for a feature, testing login/session/CSRF flows, debugging 401/403/CORS errors from /api/ endpoints, adding a new API module that must authenticate through Auth, or writing front-end code that logs in and reads /api/auth/me/.
+description: Workflows for the headless ProcessWire Auth module (site/modules/Auth) and the APIs that authenticate through it (JsonApi, ApiRouter). Use when setting up roles, permissions or template access for a feature, testing login/session/CSRF flows, debugging 401/403/CORS errors from /api/ endpoints, adding a new API module that must authenticate through Auth, writing front-end code that logs in and reads /api/auth/me/, or choosing or debugging the language of an API response (?lang, multi-language, 400 Unknown language).
 ---
 
 # ProcessWire Auth workflows
@@ -20,7 +20,13 @@ If this skill and the module docs disagree, the module docs win. Update this ski
 
 - All authentication lives in **Auth**. JsonApi and ApiRouter call
   `Auth::authorizeApiRequest('<ModuleName>')`, which runs, in order: CORS, then OPTIONS
-  preflight (204), then API key (401), then login (401), then CSRF (403).
+  preflight (204), then API key (401), then login (401), then CSRF (403), then the request
+  language (400 for an unknown `?lang`).
+- **Language is per request:** `?lang={name}` (e.g. `es`), the default language without it.
+  No headers, never the user's saved language (`user.language` in `/me/` is only that
+  preference, for the front end to send back as `?lang`). Auth sets `$user->language` quietly
+  (never saved), so every API module and endpoint just follows it. Details: "Request
+  language" in `site/modules/Auth/AGENTS.md`; workflows in the `processwire-multilanguage` skill.
 - Auth endpoints: `/api/auth/{login,logout,me,session,csrf}/`. ApiRouter's `/api/*` hook
   skips `Auth::urlPath`.
 - What a user may do is ProcessWire's own ACL: roles, permissions and template access.
@@ -177,6 +183,8 @@ let csrf = '';
 async function api(path: string, init: RequestInit = {}) {
   const method = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers(init.headers);
+  // Language: add ?lang to every request when not using the default language
+  // const url = new URL(CMS + path); if (lang !== 'default') url.searchParams.set('lang', lang);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (!['GET', 'HEAD'].includes(method) && csrf) headers.set('X-CSRF-Token', csrf);
   return fetch(CMS + path, { ...init, headers, credentials: 'include' });

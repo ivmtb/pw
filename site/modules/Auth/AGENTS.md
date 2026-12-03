@@ -157,9 +157,12 @@ Used by ApiRouter and JsonApi — not for endpoint files. API modules call only
 ```php
 $auth = wire('modules')->get('Auth');
 
-// Full pipeline: CORS headers → OPTIONS preflight (204) → API key → login → CSRF.
-// Returns false when it has already sent the response (204, 401 or 403 JSON); the caller must stop.
+// Full pipeline: CORS headers → OPTIONS preflight (204) → API key → login → CSRF → request language.
+// Returns false when it has already sent the response (204, 400, 401 or 403 JSON); the caller must stop.
 if(!$auth->authorizeApiRequest('JsonApi')) return;
+
+$auth->applyRequestLanguage(): bool;  // Set the current user's language from ?lang (default without it); false = 400 sent
+$auth->getRequestLanguage();          // Language|null|false: requested or default; null without LanguageSupport; false = unknown
 
 $auth->hasValidCsrfToken(): bool;     // X-CSRF-Token header matches the session token
 $auth->getUserData($user): array;     // Data returned by /api/auth/me/ (hookable)
@@ -229,14 +232,37 @@ $config->apiKeys = [
 
 Clients send: `Authorization: Bearer your-long-secret-token-here`
 
+## Request language
+
+The language of every API request is `?lang={name}`, where `{name}` is a ProcessWire language
+page name (`default`, `es`, …). Without `?lang` (or with `?lang=`) it is the default language.
+Nothing else picks it: no `Accept-Language` or custom headers, and never the user's saved
+language. The same URL returns the same language for a guest, a logged-in user and an API key.
+
+- `authorizeApiRequest()` calls `applyRequestLanguage()` after its other checks, so JsonApi,
+  ApiRouter (and Abilities, Mcp and `site/api/` endpoints through it) and OpenApi all get it.
+  `/api/auth/me/`, `/session/` and `/login/` apply it too.
+- It sets `$user->language` for the request with `setQuietly()`: saving the user in the same
+  request never stores it as their preference.
+- An unknown name (names are exact and lowercase: `ES` is unknown) returns `400`
+  `{"success": false, "message": "Unknown language 'xx'"}`. Without LanguageSupport any
+  `?lang` is unknown.
+- `user.language` in `/api/auth/me/` and `/login/` is the user's **saved** language, not the
+  request language. Front ends read it once and send it back as `?lang` on their requests.
+- OpenApi documents it once as `#/components/parameters/Lang` on every operation.
+
+Endpoint code never reads `?lang`: `$user->language`, formatted values, `getLabel()` and
+`__()` already follow it. `lang` is reserved as a query parameter name on every API.
+
 ## Rejections
 
 `authorizeApiRequest()` answers rejected requests with `401` and
 `{"success": false, "message": "Invalid API key"}` (a personal key that matches no user, with
 `WWW-Authenticate: Bearer error="invalid_token"`),
 `{"success": false, "message": "Invalid or missing API key"}` or
-`{"success": false, "message": "Not authenticated"}`, and missing/invalid CSRF tokens with
-`403` and `{"success": false, "message": "Invalid or missing CSRF token"}`.
+`{"success": false, "message": "Not authenticated"}`, missing/invalid CSRF tokens with
+`403` and `{"success": false, "message": "Invalid or missing CSRF token"}`, and an unknown
+`?lang` with `400` and `{"success": false, "message": "Unknown language 'xx'"}`.
 
 ## Adding another API module
 

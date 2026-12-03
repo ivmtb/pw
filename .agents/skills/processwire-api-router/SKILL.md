@@ -19,6 +19,10 @@ this skill.
 - Plain page CRUD → use JsonApi (`/api/pw/`), don't write an endpoint.
 - A shaped, aggregated or non-page response, an action (send mail, checkout, import), or a
   public form → an ApiRouter endpoint.
+- Language: Auth applies `?lang` before the endpoint runs (default language without it), so
+  values, labels, `__()` and Mailer/Pdf output already follow it. Never read `?lang` or
+  headers, or set `$user->language`, in an endpoint. See "Language" in
+  `site/modules/ApiRouter/AGENTS.md`.
 
 ---
 

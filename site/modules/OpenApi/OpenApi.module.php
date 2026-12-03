@@ -47,7 +47,7 @@ class OpenApi extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title'    => 'OpenAPI',
-			'version'  => 110,
+			'version'  => 111,
 			'summary'  => 'One OpenAPI 3.1 spec for all API modules (/api/openapi/), with interactive docs (/api/openapi/ui/).',
 			'author'   => 'Ivan Milincic',
 			'singular' => true,
@@ -155,12 +155,50 @@ class OpenApi extends WireData implements Module, ConfigurableModule {
 			if (is_array($part)) $spec = $this->merge($spec, $part);
 		}
 
+		$spec = $this->addLanguageParameter($spec);
+
 		ksort($spec['paths']);
 		foreach ($spec['components'] as $key => $items) {
 			if (is_array($items)) ksort($spec['components'][$key]);
 		}
 		if (!count($spec['tags'])) unset($spec['tags']);
 
+		return $spec;
+	}
+
+	/**
+	 * Add the shared ?lang parameter to every operation, when LanguageSupport is installed
+	 *
+	 * Auth applies ?lang to every API request (see Auth::applyRequestLanguage()), so it is
+	 * documented once as #/components/parameters/Lang. Operations that already define a
+	 * `lang` parameter keep their own.
+	 */
+	protected function addLanguageParameter(array $spec): array {
+		$languages = $this->wire()->languages;
+		if (!$languages) return $spec;
+
+		$names = [];
+		foreach ($languages as $language) $names[] = $language->name;
+
+		$spec['components']['parameters']['Lang'] ??= [
+			'name'        => 'lang',
+			'in'          => 'query',
+			'required'    => false,
+			'description' => 'Language name. Without it, the default language is used. An unknown name returns 400. '
+				. 'Values, labels and messages are in this language; a plain string written to a multi-language field is saved in it.',
+			'schema'      => ['type' => 'string', 'enum' => $names],
+		];
+		$ref = ['$ref' => '#/components/parameters/Lang'];
+
+		foreach ($spec['paths'] as $path => $operations) {
+			foreach ($operations as $method => $operation) {
+				if (!is_array($operation) || !in_array($method, ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'], true)) continue;
+				$params = (array) ($operation['parameters'] ?? []);
+				if (in_array('lang', array_column($params, 'name'), true) || in_array($ref, $params, true)) continue;
+				$params[] = $ref;
+				$spec['paths'][$path][$method]['parameters'] = $params;
+			}
+		}
 		return $spec;
 	}
 

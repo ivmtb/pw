@@ -48,6 +48,11 @@ Merge rules: paths merge per method, components per name, tags by name, and root
 requirements are de-duplicated. If two modules define the same thing, the first one wins
 (providers run in alphabetical order).
 
+3. Language: when LanguageSupport is installed, `#/components/parameters/Lang` (`?lang`, an
+   enum of the site's language names) is added to every operation that has no `lang`
+   parameter of its own. Auth applies `?lang` to every API request, so contributing modules
+   don't document it (see "Request language" in `site/modules/Auth/AGENTS.md`).
+
 ## Contributing from a module
 
 Add a public method; no interface or dependency is needed, so the module keeps working when

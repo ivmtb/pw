@@ -28,6 +28,9 @@ The full reference (every endpoint, parameter and field format) is in [AGENTS.md
 - A page read from the API can be sent back unchanged in a `PATCH`
 - Per-page `access` flags (edit, publish, delete, move, addChildren) for the current user
 - Atomic writes with per-field validation errors (`422`)
+- Multi-language: `?lang=es` reads and writes Spanish values, the default language without it
+  (applied by Auth); `?translations=1` returns every language at once for editing;
+  `GET /api/pw/` lists the languages
 
 ---
 
