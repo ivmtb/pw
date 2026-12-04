@@ -148,6 +148,11 @@ v9 API only: `useTable({ features: dataTableFeatures, columns, data, … })`, `t
   fallback are stable (module scope or `useMemo`).
 - To add a table feature (row selection, column visibility), add it to `dataTableFeatures` in
   `components/data-table.tsx` so all grids share it, and render its UI in `DataTable`.
+- **Bulk actions** (optional per grid, `office/AGENTS.md` → "Bulk actions"): the feature's
+  `bulk-actions.ts` exports `BulkAction<Row>[]` (`appliesTo` from `row.access`, `confirm` for
+  destructive ones, `run: (rows) => runEach(rows, fn)`); the route adds `selectColumn<Row>()`,
+  `useRowSelection(search)`, `enableRowSelection` and `<BulkActionBar table actions invalidates />`.
+  Copy `features/blueprint/bulk-actions.ts` and `routes/_app/items/index.tsx`.
 - Loading: `isPending` → skeleton rows; refetch → `keepPreviousData` + dimmed table; empty →
   `Empty` with the next action; error → `Alert variant="destructive"`.
 

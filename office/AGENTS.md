@@ -45,7 +45,8 @@ office/
 │   ├── components/           shared across features
 │   │   ├── page-form/        forms generated from ProcessWire schemas (see "Forms")
 │   │   ├── custom-form/      building blocks for hand-built forms (see "Forms")
-│   │   ├── data-table.tsx    TanStack Table v9 setup and grid
+│   │   ├── data-table.tsx    TanStack Table v9 setup and grid, row selection
+│   │   ├── bulk-actions.tsx  bar of actions on selected rows (see "Bulk actions")
 │   │   ├── app-sidebar, nav-user, app-header, page-header,
 │   │   │                     header-actions (top bar slot)   app shell
 │   │   └── ui/               shadcn components (CLI-managed, restyle only via cva variants)
@@ -100,6 +101,26 @@ src/features/{feature}/
   (`itemKeys.all`). Pass it to `PageForm` as `invalidates`.
 - Add the feature's list screen to `src/data/sidebar.json` with an `access` rule, and
   dashboard widgets behind `can()`.
+
+## Bulk actions
+
+Optional per grid: select rows with checkboxes and act on all of them from a bar fixed at the
+bottom center (it appears while rows are selected). Reference: `features/blueprint/bulk-actions.ts`
+(Publish, Delete) used by `routes/_app/items/index.tsx`.
+
+- **Feature** defines `BulkAction<Row>[]` in `features/{feature}/bulk-actions.ts`: `label`,
+  `icon`, `variant`, `appliesTo(row)` (from `row.access`: only rows the user may change; the
+  button shows how many apply), `confirm(count)` for destructive actions, `run(rows)`, and
+  the `success`/`failure` toast texts.
+- **`run`**: `runEach(rows, fn)` calls a per-record endpoint a few at a time and reports the
+  rows that failed (they stay selected for a retry). An action that must be all-or-nothing,
+  or works on hundreds of rows, gets one Core endpoint (ApiRouter) taking the IDs instead.
+- **Route** adds `selectColumn<Row>()` as the first column (only when the user may change
+  records at all), owns the state with `useRowSelection(search)` (cleared when page, search
+  or sort change), sets `enableRowSelection` to rows some action applies to, and renders
+  `<BulkActionBar table actions invalidates={[featureKeys.all]} />`.
+- Selection covers the current page; the header checkbox selects every selectable row on
+  it, shift-click selects a range.
 
 ## Data files
 

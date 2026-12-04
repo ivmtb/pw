@@ -4,7 +4,8 @@ import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router
 import { functionalUpdate, useTable, type SortingState, type Updater } from "@tanstack/react-table"
 import { IconPlus, IconSearch } from "@tabler/icons-react"
 
-import { DataTable, dataTableFeatures, sortToState, stateToSort } from "@/components/data-table"
+import { BulkActionBar } from "@/components/bulk-actions"
+import { DataTable, dataTableFeatures, selectColumn, sortToState, stateToSort, useRowSelection } from "@/components/data-table"
 import { PageHeader } from "@/components/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -13,6 +14,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import {
   ITEM_TEMPLATE,
+  itemKeys,
   itemListQueryOptions,
   itemSearchDefaults,
   itemSearchSchema,
@@ -20,6 +22,7 @@ import {
   type Item,
   type ItemSearch,
 } from "@/features/blueprint/api"
+import { itemBulkActions } from "@/features/blueprint/bulk-actions"
 import { itemColumns } from "@/features/blueprint/columns"
 import { DeleteItemDialog } from "@/features/blueprint/delete-item-dialog"
 import { ItemFormDialog } from "@/features/blueprint/item-form-dialog"
@@ -53,8 +56,14 @@ function ItemsPage() {
   const setSearch = (next: Partial<ItemSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })
 
-  const columns = useMemo(() => itemColumns({ onEdit: setEditing, onDelete: setDeleting }), [])
+  // Bulk actions (checkboxes + bar) only for users who may change items at all
+  const canBulk = can(me, ITEM_TEMPLATE, "edit") || can(me, ITEM_TEMPLATE, "delete")
+  const columns = useMemo(() => {
+    const base = itemColumns({ onEdit: setEditing, onDelete: setDeleting })
+    return canBulk ? [selectColumn<Item>(), ...base] : base
+  }, [canBulk])
   const sorting = useMemo(() => sortToState(search.sort), [search.sort])
+  const { rowSelection, ...selectionOptions } = useRowSelection(search)
 
   const table = useTable({
     features: dataTableFeatures,
@@ -63,7 +72,10 @@ function ItemsPage() {
     getRowId: (row) => String(row.id),
     manualSorting: true,
     enableSortingRemoval: false,
-    state: { sorting },
+    state: { sorting, rowSelection },
+    ...selectionOptions,
+    // A row is selectable when at least one bulk action applies to it
+    enableRowSelection: (row) => itemBulkActions.some((action) => !action.appliesTo || action.appliesTo(row.original)),
     onSortingChange: (updater: Updater<SortingState>) => {
       const sort = stateToSort(functionalUpdate(updater, sorting))
       setSearch({ sort: itemSearchSchema.shape.sort.parse(sort), page: 1 })
@@ -158,6 +170,8 @@ function ItemsPage() {
           )}
         </Card>
       )}
+
+      {canBulk && <BulkActionBar table={table} actions={itemBulkActions} invalidates={[itemKeys.all]} />}
 
       <ItemFormDialog item={editing} onOpenChange={(open) => !open && setEditing(null)} />
       <DeleteItemDialog item={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
