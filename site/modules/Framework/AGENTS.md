@@ -10,6 +10,7 @@ Office: permission `office-use`, role `office-user` (`migrations/`). Installed b
 |---|---|
 | Settings | `officeUrl`, `appUrl`, `cmsUrl` (Modules → Configure → Framework). Empty = `OFFICE_URL` / `APP_URL` / `CMS_URL` from `.env` (preferred: they differ per environment and survive database copies) |
 | `api/office.get.php` | `GET /api/framework/office/`: Office and CMS shell data (site name, logo, `theme.accent` (home page `accent_color`), settings page, `links.admin`, `links.profile`, `links.app`, `links.office`, `links.cms`; the CMS app reads it too). Values are null when the user may not use them |
+| `hooks/user-apps-tab.php` | **Apps and AI** tab in the user editor (admins): which apps the user can open, AI role, warnings for common role mistakes, guides for Office user, CMS user, AI agent user. Read-only; roles stay in the Roles field |
 | `hooks/admin-app-links.php` | Adds **Office**, **App** and **CMS** to the ProcessWire admin user menu (new tab), each only when its URL is set |
 
 ## Using the apps

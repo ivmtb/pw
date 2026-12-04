@@ -287,9 +287,11 @@ class AutoloadHooks extends WireData implements Module, ConfigurableModule {
 		$wire = $this->wire();
 		foreach ($this->getAll() as $id => $hook) {
 			if ($hook['when'] !== $stage || isset($this->attached[$id])) continue;
+			// The handler's return value is passed on: path hooks (URL hooks) and new methods
+			// answer with it; ProcessWire ignores it for before/after hooks
 			$handler = function (HookEvent $event) use ($id) {
 				$handler = $this->getHandler($id);
-				if ($handler) $handler($event);
+				return $handler ? $handler($event) : null;
 			};
 			$options = ['priority' => $hook['priority']];
 			$this->attached[$id] = match ($hook['type']) {

@@ -14,6 +14,8 @@ const officeSchema = z.object({
   settings: z.object({ pageId: z.number(), template: z.string() }).nullable(),
   /** The project's accent color (#rrggbb), null for the default green (lib/accent.ts) */
   theme: z.object({ accent: z.string().nullable() }).optional(),
+  /** The application's MCP server: its URL for users who may connect AI apps (mcp-use), and whether they sign in with OAuth */
+  mcp: z.object({ url: z.string().nullable(), oauth: z.boolean() }).optional(),
   links: z.object({
     admin: z.string().nullable(),
     profile: z.string().nullable(),

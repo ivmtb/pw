@@ -57,7 +57,9 @@ return [
 
 - `hook` is anything `$wire->addHook*()` accepts: `Class::method`, conditional hooks
   (`Pages::saved(template=article)`, `Page(template=article)::changed(title)`), CSV or an array.
-- `type`: `method` adds a new method (`Page::summaryText`), `property` adds a property
+- `type`: `method` adds a new method (`Page::summaryText`) or a **URL hook**
+  (`'hook' => '/.well-known/thing'`, see the Oauth module); the handler's return value is
+  passed on (a URL hook answers with it: array → JSON, false → 404). `property` adds a property
   (`Page::wordCount`). Both are hooked with `$wire->addHookMethod()` / `addHookProperty()`.
 - `when`: `init` (default) attaches during module init, before `site/init.php`. Use `ready` only
   when the hook's own setup needs the ready state; a handler can always check

@@ -252,6 +252,14 @@ const save = useFormMutation({
   mark. Mirror Core's limits; Core validates again.
 - Add a part to custom-form only when a second form needs it; keep it generic.
 
+## OAuth consent
+
+`routes/oauth/consent.tsx` (`/oauth/consent?request=`): Core's Oauth module sends people here
+to allow or deny an AI app connecting to the system MCP server (`/api/mcp/`) as them. Any signed-in user can
+open it (no app permission); Core checks the server's permission before issuing a code.
+**Connected apps** in the user menu (`components/connected-apps-dialog.tsx`, copied in both
+apps) lists and disconnects them.
+
 ## Who can open the app
 
 Only users with `office-use` (role `office-user`), whatever else they may do; superusers always.

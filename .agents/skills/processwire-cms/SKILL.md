@@ -99,6 +99,10 @@ Check: `GET /api/cms/me/websites/` as that user lists the website with the right
 
 ## 6b. Connect an AI agent to a website (MCP)
 
+In the admin, the user editor's **Apps and AI** tab checks a user's roles (and warns about
+mistakes) and the **Connectors** tab shows that user's MCP addresses and the steps for Claude
+and ChatGPT. Use them when helping someone set this up.
+
 Each website has its own MCP server: `POST /api/cms/mcp/{site}/`. An agent there sees only
 that website's tools (pages, collection items, menus) and never the application's.
 
@@ -113,7 +117,12 @@ that website's tools (pages, collection items, menus) and never the application'
 5. Follow what it does in Setup → Logs → `mcp` (`cms:acme {tool} ok|error …`), and in the
    pages' "Modified by".
 
-Clients that only support OAuth (Claude.ai, ChatGPT connectors) need the OAuth module (planned).
+**OAuth clients** (Claude.ai, ChatGPT connectors), with the optional Oauth module installed:
+add the connector with the server URL only; the app opens the CMS consent screen
+(`/oauth/consent`), the person logs in and allows it, and the app acts **as that person**
+(who needs role `cms-ai-user`, which grants `cms-mcp-use`). They see and disconnect it
+under **Connected apps** in the user menu. Tokens only work on that website's server. See
+`site/modules/Oauth/AGENTS.md`.
 
 ## 7. Use the public API from a website front end
 

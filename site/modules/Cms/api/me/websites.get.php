@@ -21,6 +21,10 @@ if (!$user->hasPermission(Cms::permission_use)) throw new ApiRouterException('Yo
 /** @var Cms $apiModule */
 $cms = $apiModule;
 $items = [];
+// Each website's MCP server, for users who may connect AI apps to it (cms-mcp-use)
+$mcpBase = $modules->isInstalled('Mcp') && $user->hasPermission(Cms::permission_mcp)
+	? ($config->https ? 'https' : 'http') . '://' . $config->httpHost . rtrim($config->urls->root, '/') . '/api/cms/mcp/'
+	: null;
 foreach ($cms->websitesFor() as $website) {
 	$pagesRoot = $cms->pagesRoot($website);
 	$collections = [];
@@ -49,6 +53,7 @@ foreach ($cms->websitesFor() as $website) {
 		'pagesId' => $pagesRoot?->id,
 		'collections' => $collections,
 		'menus' => $menus,
+		'mcpUrl' => $mcpBase ? "$mcpBase$website->name/" : null,
 	];
 }
 

@@ -203,6 +203,17 @@ All configured at **Admin → Modules → Auth**.
 | Allow Credentials| `corsCredentials` | `0`                                      | Sends `Access-Control-Allow-Credentials: true`       |
 | Preflight Max Age| `corsMaxAge`      | `0`                                      | Seconds browsers cache preflight (0 = omit header)   |
 
+## Hooks for other token types
+
+Auth works with API keys alone. Two hookable methods let a module add other tokens (the
+optional **Oauth** module does):
+
+- `Auth::authenticateBearer(string $token)`: called for a Bearer token that is neither a
+  personal nor a client key. Return the `User` it acts as, `false` (yours but invalid →
+  `401 invalid_token`) or `null` (not yours). Set the log name with `setApiClient()`.
+- `Auth::wwwAuthenticate(string $error)`: the `WWW-Authenticate` value of 401 responses
+  (`Bearer`, `Bearer error="invalid_token"`); OAuth adds `resource_metadata` on MCP paths.
+
 ## API keys
 
 There are two kinds, both sent as `Authorization: Bearer …`:

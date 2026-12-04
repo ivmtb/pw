@@ -27,6 +27,8 @@ namespace ProcessWire;
  * @author Ivan Milincic <ivan@milincic.com>
  *
  * @method array getUserData(User $user) Data returned for the user by /api/auth/me/ and /api/auth/login/ (hookable)
+ * @method User|false|null authenticateBearer(string $token) Other Bearer tokens (OAuth module): User, false (invalid), null (not ours) (hookable)
+ * @method string wwwAuthenticate(string $error) WWW-Authenticate header value for 401 responses (hookable)
  */
 class Auth extends WireData implements Module, ConfigurableModule {
 
@@ -171,7 +173,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$hasApiKey = $this->validateApiKey();
 
 		if ($this->apiKeyRejected) {
-			header('WWW-Authenticate: Bearer error="invalid_token"');
+			header('WWW-Authenticate: ' . $this->wwwAuthenticate('invalid_token'));
 			$this->json(['success' => false, 'message' => 'Invalid API key'], 401);
 			return false;
 		}
@@ -184,6 +186,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$loggedIn = $this->wire()->user->isLoggedin();
 
 		if ($this->requiresLogin($api) && !$loggedIn && !$this->isPublicRequest()) {
+			header('WWW-Authenticate: ' . $this->wwwAuthenticate(''));
 			$this->json(['success' => false, 'message' => 'Not authenticated'], 401);
 			return false;
 		}
@@ -320,11 +323,9 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		}
 
 		$apiKeys = $this->wire()->config->apiKeys;
-		if (empty($apiKeys) || !is_array($apiKeys)) return false;
-
 		// Use hash_equals for constant-time comparison to prevent timing attacks.
 		// Empty keys are skipped so a misconfigured key can never match.
-		foreach ($apiKeys as $client => $key) {
+		foreach (is_array($apiKeys) ? $apiKeys : [] as $client => $key) {
 			$key = (string) $key;
 			if ($key !== '' && hash_equals($key, $token)) {
 				$this->apiClient = (string) $client;
@@ -332,7 +333,45 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			}
 		}
 
+		// Tokens of other modules (OAuth access tokens): a user, rejected, or not theirs
+		$user = $this->authenticateBearer($token);
+		if ($user instanceof User && $user->id) {
+			$this->wire()->users->setCurrentUser($user);
+			$this->apiKeyUser = $user;
+			$this->apiClient ??= "user:$user->name";
+			return $this->apiKeyValid = true;
+		}
+		if ($user === false) $this->apiKeyRejected = true;
+
 		return false;
+	}
+
+	/**
+	 * A Bearer token that is neither a personal API key nor a client key: hook after to accept
+	 * other tokens (the OAuth module's access tokens). Return the User it acts as, false when it
+	 * is yours but invalid or expired (401 invalid_token), or null when it isn't yours.
+	 * A hook may set the client name for logs with setApiClient().
+	 *
+	 * @return User|false|null
+	 */
+	public function ___authenticateBearer(string $token): User|false|null {
+		return null;
+	}
+
+	/** Name of the client of this request for logs (set by authenticateBearer hooks) */
+	public function setApiClient(string $client): void {
+		$this->apiClient = $client;
+	}
+
+	/**
+	 * WWW-Authenticate header value of 401 responses: "Bearer", with error="…" for a rejected
+	 * token. Hook after to add parameters (the OAuth module adds resource_metadata on its
+	 * protected resources, so MCP clients find the login flow).
+	 *
+	 * @param string $error "invalid_token" or ""
+	 */
+	public function ___wwwAuthenticate(string $error): string {
+		return $error !== '' ? "Bearer error=\"$error\"" : 'Bearer';
 	}
 
 	// ─────────────────────────────────────────────────────────────────
@@ -888,7 +927,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	protected function applyPersonalApiKey(): bool {
 		$this->validateApiKey();
 		if (!$this->apiKeyRejected) return true;
-		header('WWW-Authenticate: Bearer error="invalid_token"');
+		header('WWW-Authenticate: ' . $this->wwwAuthenticate('invalid_token'));
 		$this->json(['success' => false, 'message' => 'Invalid API key'], 401);
 		return false;
 	}

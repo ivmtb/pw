@@ -12,6 +12,8 @@ const shellSchema = z.object({
   logo: z.string().nullable(),
   /** The project's accent color (#rrggbb), null for the default green (lib/accent.ts) */
   theme: z.object({ accent: z.string().nullable() }).optional(),
+  /** MCP: whether AI apps sign in with OAuth (Oauth module) */
+  mcp: z.object({ url: z.string().nullable(), oauth: z.boolean() }).optional(),
   links: z.object({
     admin: z.string().nullable(),
     profile: z.string().nullable(),

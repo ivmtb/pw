@@ -41,6 +41,7 @@ use Mcp\Server;
  * @property int $maxDownloadMb Maximum size of a file added by URL
  *
  * @method array getTools() MCP tool definitions for the current user (hookable)
+ * @method array|null serverAt(string $path) The MCP server at a URL path (for OAuth), hookable
  * @method array|null fieldInputSchema(Field $field, Field $context, int $depth) Input schema of a field in content tools; null leaves it out (hookable)
  *
  */
@@ -126,6 +127,22 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 	// ─────────────────────────────────────────────────────────────────
 
 	/**
+	 * The MCP server at a URL path, for the OAuth module (protected resources, consent screen):
+	 * id, title, the permission to connect, and the app that shows the consent screen
+	 * ("office" or "cms"). Null when no server is there. Hook after to add servers (Cms:
+	 * hooks/mcp-server-at.php for /api/cms/mcp/{site}/).
+	 *
+	 * @return array{id: string, title: string, permission: string, app: string}|null
+	 */
+	public function ___serverAt(string $path): ?array {
+		$path = '/' . trim(explode('?', $path, 2)[0], '/') . '/';
+		$root = rtrim($this->wire()->config->urls->root, '/');
+		if ($path !== "$root/api/mcp/") return null;
+		$server = $this->systemServer();
+		return ['id' => $server->id, 'title' => $server->title, 'permission' => $server->permission, 'app' => 'office'];
+	}
+
+	/**
 	 * The system server: the application's tools (abilities without an mcp "server", content
 	 * tools), for users with mcp-use
 	 */
@@ -157,7 +174,10 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		$this->toolMap = null;
 		$user = $this->wire()->user;
 		if (!$user->isLoggedin()) {
-			header('WWW-Authenticate: Bearer realm="mcp"');
+			// Auth's header: the OAuth module adds resource_metadata, so clients find the login flow
+			/** @var Auth $auth */
+			$auth = $this->wire()->modules->get('Auth');
+			header('WWW-Authenticate: ' . $auth->wwwAuthenticate(''));
 			return [401, ['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => self::invalidRequest, 'message' => 'Authentication required: send Authorization: Bearer <your API key>']]];
 		}
 		if (!$user->hasPermission($this->server->permission)) {
@@ -334,6 +354,9 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		foreach (['id', 'page', 'item', 'collection', 'menu', 'template'] as $key) {
 			if (isset($args[$key]) && is_scalar($args[$key])) $target[] = "$key=" . mb_substr((string) $args[$key], 0, 80);
 		}
+		// OAuth clients: which app made the call ("oauth:Claude")
+		$client = (string) $this->wire()->modules->get('Auth')->getApiClient();
+		if (str_starts_with($client, 'oauth:')) $target[] = 'via=' . substr($client, 6);
 		$this->wire()->log->save('mcp', trim("{$this->server()->id} $tool $outcome " . implode(' ', $target)));
 	}
 

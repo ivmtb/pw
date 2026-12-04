@@ -80,7 +80,8 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 		$reserved = implode('|', array_map(fn($r) => preg_quote($r, '#'), $this->getReservedRoutes()));
 		// "/?" accepts URLs with or without a trailing slash instead of redirecting (a redirect
 		// turns POST into GET in most clients). Reserved routes are excluded with or without a slash.
-		$this->addHookBefore("(/$prefix/(?!(?:$reserved)(?:/|$)).+?)/?", $this, 'handleRequest');
+		// Anchored (delimited regex): only paths that start with /api/, not any path containing it
+		$this->addHookBefore("#^(/$prefix/(?!(?:$reserved)(?:/|$)).+?)/?$#", $this, 'handleRequest');
 		$this->addHookAfter('Modules::refresh', $this, 'refreshRoutes');
 	}
 

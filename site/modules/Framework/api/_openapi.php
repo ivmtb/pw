@@ -18,6 +18,7 @@ return [
 					'settings' => 'object', // {pageId: integer, template: string} or null
 					'theme' => 'object', // {accent: string|null}: the project's accent color (#rrggbb), null = default
 					'access' => 'object', // {office: boolean, cms: boolean}: apps the user may use (office-use, cms-use)
+					'mcp' => 'object', // {url: string|null (with mcp-use), oauth: boolean}: the application's MCP server
 					'links' => 'object', // {admin, profile, app, office, cms}: string|null each
 				],
 			],

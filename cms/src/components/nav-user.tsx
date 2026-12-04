@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { Fragment } from "react"
+import { Fragment, useState } from "react"
 import { IconMoon, IconSelector, IconSun } from "@tabler/icons-react"
 
+import { ConnectedAppsDialog } from "@/components/connected-apps-dialog"
 import { useTheme } from "@/components/theme-provider"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -17,9 +18,9 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { userMenu, type UserMenuItem } from "@/data"
-import { displayName, initials, logout, meQueryOptions } from "@/lib/auth"
+import { displayName, hasPermission, initials, logout, meQueryOptions } from "@/lib/auth"
 import { icons } from "@/lib/icons"
-import { useCurrentWebsite } from "@/lib/cms"
+import { useCurrentWebsite, websitesQueryOptions } from "@/lib/cms"
 import { shellQueryOptions } from "@/lib/framework"
 
 /**
@@ -32,8 +33,11 @@ export function NavUser() {
   const { data: me } = useQuery(meQueryOptions)
   const { data: shell } = useQuery(shellQueryOptions)
   const website = useCurrentWebsite()
+  const current = website
+  const { data: websites } = useQuery(websitesQueryOptions)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const [appsOpen, setAppsOpen] = useState(false)
 
   const logoutMutation = useMutation({
     mutationFn: logout,
@@ -69,6 +73,16 @@ export function NavUser() {
         const ItemIcon = icons[item.icon]
         return (
           <DropdownMenuItem key={index} render={<a href={href} target="_blank" rel="noopener" />}>
+            <ItemIcon />
+            {item.label}
+          </DropdownMenuItem>
+        )
+      }
+      case "connected-apps": {
+        if (!hasPermission(me, "cms-mcp-use")) return null
+        const ItemIcon = icons[item.icon]
+        return (
+          <DropdownMenuItem key={index} onClick={() => setAppsOpen(true)}>
             <ItemIcon />
             {item.label}
           </DropdownMenuItem>
@@ -129,6 +143,17 @@ export function NavUser() {
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
+      <ConnectedAppsDialog
+        open={appsOpen}
+        onOpenChange={setAppsOpen}
+        canSeeAll={!!me?.access?.isSuperuser}
+        // The current website first, then the user's other websites
+        servers={(websites ?? [])
+          .filter((w) => w.mcpUrl)
+          .sort((a, b) => (a.id === current?.id ? -1 : b.id === current?.id ? 1 : 0))
+          .map((w) => ({ title: w.title, url: w.mcpUrl! }))}
+        oauth={!!shell?.mcp?.oauth}
+      />
     </SidebarMenu>
   )
 }

@@ -117,6 +117,8 @@ Everything else under `/api/cms/` requires login.
 for AI agents that manage one website. Separate from the system server `/api/mcp/`: website
 agents never see application tools and the reverse.
 
+- **A person's own AI app** (OAuth, Oauth module): role `cms-ai-user` (grants `cms-mcp-use`)
+  on top of their website roles; the app acts as them, the `mcp` log shows `via={app}`.
 - **Agent user:** a dedicated user per agent with `website-editor` (or `website-admin`),
   `cms-ai-agent` (marker role, grants `cms-mcp-use`) and only its website ticked in
   **Websites**, plus a personal API key (`Authorization: Bearer pwk_…`). Websites the user

@@ -1,4 +1,4 @@
-import { IconBriefcase, IconLogout, IconServerCog, IconSettings, type Icon } from "@tabler/icons-react"
+import { IconBriefcase, IconLogout, IconPlugConnected, IconServerCog, IconSettings, type Icon } from "@tabler/icons-react"
 
 /**
  * Icons that data files (src/data/*.json) may name, by Tabler name (https://tabler.io/icons).
@@ -7,6 +7,7 @@ import { IconBriefcase, IconLogout, IconServerCog, IconSettings, type Icon } fro
 export const icons = {
   briefcase: IconBriefcase,
   logout: IconLogout,
+  "plug-connected": IconPlugConnected,
   "server-cog": IconServerCog,
   settings: IconSettings,
 } satisfies Record<string, Icon>

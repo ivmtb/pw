@@ -2,6 +2,7 @@
   "groups": [
     [
       { "type": "website-settings", "label": "Website settings", "icon": "settings" },
+      { "type": "connected-apps", "label": "Connected apps", "icon": "plug-connected" },
       { "type": "theme" }
     ],
     [

@@ -44,6 +44,8 @@ export const websiteSchema = z.object({
   pagesId: z.number().nullable(),
   collections: z.array(collectionSchema),
   menus: z.array(menuSchema),
+  /** The website's MCP server, for users who may connect AI apps to it (cms-mcp-use) */
+  mcpUrl: z.string().nullable().optional(),
 })
 export type Website = z.infer<typeof websiteSchema>
 

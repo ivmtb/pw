@@ -113,8 +113,10 @@ ErrorDocument 404 /index.php
 
 # 5A. Block access to inc, info, info.json/php, module/php, sh, sql and composer files
 # -----------------------------------------------------------------------------------------------
+# P3: hidden files (^\.) are blocked except /.well-known, where the OAuth module serves its
+# discovery documents (RFC 8414, RFC 9728). Section 21 already excepts it for mod_rewrite.
 
-<FilesMatch "(?i)\.(inc|info|info\.(json|php)|module|module\.php|sh|sql)$|^\..*$|composer\.(json|lock)$">
+<FilesMatch "(?i)\.(inc|info|info\.(json|php)|module|module\.php|sh|sql)$|^\.(?!well-known$).*$|composer\.(json|lock)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

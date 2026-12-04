@@ -16,6 +16,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppItemsRouteRouteImport } from './routes/_app/items/route'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as AppItemsIndexRouteImport } from './routes/_app/items/index'
 import { Route as AppItemsIdRouteImport } from './routes/_app/items/$id'
 import { Route as AppItemsNewRouteImport } from './routes/_app/items/new'
@@ -54,6 +55,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppItemsIndexRoute = AppItemsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/items': typeof AppItemsRouteRouteWithChildren
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/items/$id': typeof AppItemsIdRoute
   '/items/new': typeof AppItemsNewRoute
   '/items/': typeof AppItemsIndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/no-access': typeof NoAccessRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AppIndexRoute
   '/items/$id': typeof AppItemsIdRoute
   '/items/new': typeof AppItemsNewRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/_app/items': typeof AppItemsRouteRouteWithChildren
   '/_app/profile': typeof AppProfileRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/_app/': typeof AppIndexRoute
   '/_app/items/$id': typeof AppItemsIdRoute
   '/_app/items/new': typeof AppItemsNewRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/items'
     | '/profile'
     | '/settings'
+    | '/oauth/consent'
     | '/items/$id'
     | '/items/new'
     | '/items/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/profile'
     | '/settings'
+    | '/oauth/consent'
     | '/'
     | '/items/$id'
     | '/items/new'
@@ -134,6 +145,7 @@ export interface FileRouteTypes {
     | '/_app/items'
     | '/_app/profile'
     | '/_app/settings'
+    | '/oauth/consent'
     | '/_app/'
     | '/_app/items/$id'
     | '/_app/items/new'
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   NoAccessRoute: typeof NoAccessRoute
+  OauthConsentRoute: typeof OauthConsentRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -196,6 +209,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/items/': {
       id: '/_app/items/'
@@ -257,6 +277,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   NoAccessRoute: NoAccessRoute,
+  OauthConsentRoute: OauthConsentRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

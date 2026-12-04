@@ -59,6 +59,8 @@ const userMenuItemSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("link"), label: z.string(), icon, to: appPath, requires: z.enum(["settings"]).optional() }),
   /** A ProcessWire admin link from GET /api/framework/office/ → links (hidden when Core returns null) */
   z.object({ type: z.literal("external"), label: z.string(), icon, link: z.enum(["admin", "profile"]) }),
+  /** AI apps connected with OAuth (a dialog); only for users who may connect them (mcp-use) */
+  z.object({ type: z.literal("connected-apps"), label: z.string(), icon }),
   /** Light/dark mode switch (label and icon follow the current mode) */
   z.object({ type: z.literal("theme") }),
   z.object({ type: z.literal("logout"), label: z.string(), icon }),

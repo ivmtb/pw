@@ -3,6 +3,7 @@
     [
       { "type": "link", "label": "Profile", "icon": "user-circle", "to": "/profile" },
       { "type": "link", "label": "Settings", "icon": "settings", "to": "/settings", "requires": "settings" },
+      { "type": "connected-apps", "label": "Connected apps", "icon": "plug-connected" },
       { "type": "theme" }
     ],
     [

@@ -30,6 +30,11 @@ For an AI agent (not a person): create a dedicated user, give it the marker role
 its API key. Never give a person's user an agent role. Its calls are in the `mcp` log
 (Setup → Logs → mcp: server, tool, outcome, target).
 
+OAuth clients (Claude.ai, ChatGPT connectors) need the optional **Oauth** module: they find
+the login flow from the 401's `resource_metadata`, the person approves in Office (system
+server) or the CMS app (a website), and tokens work only on that one server. See
+`site/modules/Oauth/AGENTS.md`.
+
 ## 1. Expose a content type
 
 1. **Decide with the user**: which templates, which operations (`find`, `get`, `create`,

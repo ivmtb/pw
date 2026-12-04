@@ -23,6 +23,9 @@ An ability joins a server with `'mcp' => ['server' => 'name', …]`; without `se
 system tool. Another module serves its own tools by building a `new \Mcp\Server(…)` and
 calling `handleHttp()` from its endpoint (see `site/modules/Cms/api/mcp/[site].post.php`).
 
+**People's own AI apps** (OAuth, Oauth module): role `office-ai-user` (system server) or
+`cms-ai-user` (websites) grants the permission to connect; the app acts as the person.
+
 **Agent users:** give each agent its own user, never a person's, with a marker role
 (`office-ai-agent` or `cms-ai-agent`, which also grants the server's permission) plus the
 roles for what it may do. Every tool call is logged in the **`mcp`** log (Setup → Logs):
@@ -149,8 +152,10 @@ A field with `maxFiles = 1` replaces its file.
 | `Mcp.module.php` | JSON-RPC, tool list, hook after `Abilities::discover` that adds content abilities |
 | `classes/ContentAbilities.php` | Content tool definitions, input schemas, file handling |
 | `classes/RemoteFile.php` | Safe downloads |
+| `hooks/user-connectors-tab.php` | **Connectors** tab in the user editor (admins): the MCP server addresses this user may connect to, plain-language steps for Claude and ChatGPT (or the API key route without OAuth), the user's connected apps, a folded developer section |
 | `classes/Server.php` | One MCP server: id, permission, title, instructions, which abilities |
 | `migrations/roles/office-ai-agent.php` | Marker role for agent users of the system server (`mcp-use`) |
+| `migrations/roles/office-ai-user.php` | For people who connect their own AI app (OAuth) to the system server (`mcp-use`) |
 | `classes/TemplateTab.php` | Read-only MCP tab in the template editor |
 | `hooks/template-editor-tab.php` | `ProcessTemplate::buildEditForm`: adds the tab (AutoloadHooks) |
 | `api/index.post.php` | `POST /api/mcp/` (thin: calls `handleHttp()`) |
@@ -161,6 +166,8 @@ RockMigrations. `autoload: true` (one hook in `init()`).
 
 ## Not supported (yet)
 
-Resources, prompts, SSE streams, sessions, OAuth 2.1. Clients must be able to send a custom
-`Authorization` header (Claude Code, Cursor, most MCP SDKs, or a bridge such as `mcp-remote`);
-clients that only support OAuth can't connect until OAuth is added to Auth.
+Resources, prompts, SSE streams, sessions. OAuth 2.1 comes from the optional **Oauth** module
+(`site/modules/Oauth/AGENTS.md`): with it, clients that only support OAuth (Claude.ai, ChatGPT
+connectors) connect as the approving person; without it, clients send an API key in the
+`Authorization` header (Claude Code, Cursor, most MCP SDKs). `Mcp::serverAt($path)` (hookable)
+tells OAuth which MCP server is at a path.

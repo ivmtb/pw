@@ -51,7 +51,7 @@ return [
 			'auth' => true,
 			'responses' => [
 				200 => [
-					'items' => 'array', // [{id, name, title, published, hidden, role: "admin"|"editor", languages: string[], pageTemplates: string[], pagesId, collections: [{id, name, title, published, itemTemplate, columns: string[], sort}], menus: [{id, name, title}]}]
+					'items' => 'array', // [{id, name, title, published, hidden, role: "admin"|"editor", languages: string[], pageTemplates: string[], pagesId, collections: [{id, name, title, published, itemTemplate, columns: string[], sort}], menus: [{id, name, title}], mcpUrl: string|null}]
 				],
 			],
 		],

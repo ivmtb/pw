@@ -33,6 +33,14 @@ $logo = $home->template->hasField('logo') ? $home->getUnformatted('logo') : null
 $accent = $home->template->hasField('accent_color') ? trim((string) $home->getUnformatted('accent_color')) : '';
 $accent = preg_match('/^#[0-9a-f]{6}$/i', $accent) ? strtolower($accent) : null;
 
+// The application's MCP server, for users who may connect AI apps to it (mcp-use): its URL,
+// and whether apps sign in with OAuth (Oauth module) or need a personal API key
+$origin = ($config->https ? 'https' : 'http') . '://' . $config->httpHost . rtrim($config->urls->root, '/');
+$mcp = [
+	'url' => $modules->isInstalled('Mcp') && $user->hasPermission('mcp-use') ? "$origin/api/mcp/" : null,
+	'oauth' => $modules->isInstalled('Oauth'),
+];
+
 // Which apps the user may use at all (superusers have every permission)
 $access = [
 	'office' => $user->hasPermission(Framework::permission_office),
@@ -46,6 +54,7 @@ return [
 	'settings' => $home->editable() ? ['pageId' => $home->id, 'template' => $home->template->name] : null,
 	'theme' => ['accent' => $accent],
 	'access' => $access,
+	'mcp' => $mcp,
 	'links' => [
 		'admin' => $user->hasPermission('page-edit') ? $adminUrl : null,
 		'profile' => $user->hasPermission('profile-edit') ? $adminUrl . 'profile/' : null,

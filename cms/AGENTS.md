@@ -139,6 +139,14 @@ asks first and names the fields whose content is lost.
 (PATCH), create the filled-in ones (POST); Ctrl/Cmd+S saves;
 leaving with unsaved changes asks first. Pass the list queries to refresh as `invalidates`.
 
+## OAuth consent
+
+`routes/oauth/consent.tsx` (`/oauth/consent?request=`): Core's Oauth module sends people here
+to allow or deny an AI app connecting to a website's MCP server as them. Any signed-in user can
+open it (no app permission); Core checks the server's permission before issuing a code.
+**Connected apps** in the user menu (`components/connected-apps-dialog.tsx`, copied in both
+apps) lists and disconnects them.
+
 ## Who can open the app
 
 Only users with `cms-use` (role `cms-user`), whatever else they may do; superusers always.

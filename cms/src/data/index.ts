@@ -18,6 +18,8 @@ const userMenuItemSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("external"), label: z.string(), icon, link: z.enum(["admin", "profile"]) }),
   /** The current website's settings page; only for website admins, only inside a website */
   z.object({ type: z.literal("website-settings"), label: z.string(), icon }),
+  /** AI apps connected with OAuth (a dialog); only for users who may connect them (cms-mcp-use) */
+  z.object({ type: z.literal("connected-apps"), label: z.string(), icon }),
   /** Light/dark mode switch (label and icon follow the current mode) */
   z.object({ type: z.literal("theme") }),
   z.object({ type: z.literal("logout"), label: z.string(), icon }),
