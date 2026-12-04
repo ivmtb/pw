@@ -30,8 +30,8 @@ export function itemColumns(actions: { onEdit: (item: Item) => void; onDelete: (
           >
             {row.original.title || "Untitled"}
           </Link>
-          {row.original.fields.blueprint_summary && (
-            <span className="truncate text-muted-foreground">{row.original.fields.blueprint_summary}</span>
+          {row.original.fields.summary && (
+            <span className="truncate text-muted-foreground">{row.original.fields.summary}</span>
           )}
         </div>
       ),

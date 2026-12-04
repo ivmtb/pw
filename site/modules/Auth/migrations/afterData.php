@@ -12,5 +12,5 @@ $rm = rockmigrations();
 
 foreach (wire()->config->userTemplateIDs as $id) {
 	$template = wire()->templates->get((int) $id);
-	if ($template) $rm->addFieldToTemplate('auth_api_key', $template);
+	if ($template) $rm->addFieldToTemplate('api_key', $template);
 }

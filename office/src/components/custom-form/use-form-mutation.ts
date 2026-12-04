@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api"
  *
  * - success: refreshes `invalidates`, shows `successMessage`, calls `onSuccess`
  * - 422: puts Core's per-field messages on the form fields (`fieldMap` maps Core field names
- *   such as `blueprint_summary` to form field names such as `summary`; same names need no map)
+ *   such as `email_address` to form field names such as `email`; same names need no map)
  * - other errors: an error toast with Core's message
  *
  *   const save = useFormMutation({ form, mutationFn: saveItem, successMessage: "Item saved",

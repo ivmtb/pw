@@ -20,8 +20,8 @@ message field and two permissions.
 
 Give roles these permissions in their migration files:
 
-- **pageactivitylog_view**: read the log of records the user can see.
-- **pageactivitylog_add**: add notes to records the user can see.
+- **activity-log-view**: read the log of records the user can see.
+- **activity-log-add**: add notes to records the user can see.
 
 A user only ever sees the log of records they can see themselves.
 

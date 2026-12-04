@@ -208,7 +208,7 @@ There are two kinds, both sent as `Authorization: Bearer …`:
 
 | Kind | Where | Acts as | Use for |
 |---|---|---|---|
-| **Personal** (`pwk_` + 40 chars) | One per user, field `auth_api_key` on the user template (SHA-256 hash only) | That user: roles, permissions and template access apply | MCP clients, scripts and integrations working for a person |
+| **Personal** (`pwk_` + 40 chars) | One per user, field `api_key` on the user template (SHA-256 hash only) | That user: roles, permissions and template access apply | MCP clients, scripts and integrations working for a person |
 | **Client** | `$config->apiKeys` in `site/config.php` | The current session user, or guest | A front-end or server that is not a ProcessWire user |
 
 Either kind satisfies **Require API Key** and skips the CSRF check.
@@ -223,8 +223,8 @@ Either kind satisfies **Require API Key** and skips the CSRF check.
 - A `pwk_` token that matches no user (wrong, revoked, or the user is unpublished) is **always**
   `401 Invalid API key`, even when the API is public, so clients notice a broken key.
 - Generating and revoking are written to the `auth-api-keys` log.
-- Schema: `RockMigrations/fields/api_key.php` (field `auth_api_key`) and
-  `RockMigrations/afterData.php` (adds it to every user template). `getUserData()` never
+- Schema: `migrations/fields/api_key.php` (field `api_key`) and
+  `migrations/afterData.php` (adds it to every user template). `getUserData()` never
   returns it, and JsonApi never serves user pages.
 
 ### Client keys

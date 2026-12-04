@@ -27,7 +27,7 @@ return [
 					'200' => ['description' => 'JSON-RPC response', 'content' => ['application/json' => ['schema' => ['type' => 'object']]]],
 					'202' => ['description' => 'Notification accepted (no body)'],
 					'401' => ['description' => 'No or invalid API key'],
-					'403' => ['description' => 'The user lacks the mcp_use permission'],
+					'403' => ['description' => 'The user lacks the mcp-use permission'],
 				],
 			],
 		],

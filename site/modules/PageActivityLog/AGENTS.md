@@ -2,7 +2,7 @@
 
 Activity log for any page: notes written by users ("Called the client, will pay Friday") and
 messages added by code ("Invoice 2026-00042 sent to ana@example.com"). Each entry is a hidden
-child page of the page it belongs to, with template `pageactivitylog_entry`. Who and when are
+child page of the page it belongs to, with template `activity_entry`. Who and when are
 the entry's created user and date.
 
 Entries are added **only on demand**, never on page saves: this is not an audit trail of
@@ -15,15 +15,16 @@ Workflows: the `processwire-page-activity-log` skill. Office:
 
 ## Schema
 
-Prefix: `pageactivitylog_`. Constants: `PageActivityLog::field_message`, `::template_entry`,
-`::permission_view`, `::permission_add`.
+Files in `migrations/` (MigrationHelper; renamed from the prefixed `pageactivitylog_*` names
+with `'renamedFrom'`). Constants in the module class: `PageActivityLog::field_message`,
+`::template_entry`, `::permission_view`, `::permission_add`.
 
 | Item | Name | Notes |
 |---|---|---|
-| Field | `pageactivitylog_message` | textarea, required, max 5000, one language |
-| Template | `pageactivitylog_entry` | `pageactivitylog_message` only, `noChildren`, `noMove`, no `parentTemplates` (goes under any page), `useRoles` with **no roles** |
-| Permission | `pageactivitylog_view` | read the log of pages the user can view |
-| Permission | `pageactivitylog_add` | add notes to pages the user can view |
+| Field | `message` | shared generic textarea (one language), reusable by other templates; max 5000 checked by the POST endpoint |
+| Template | `activity_entry` | `message` (required here, field context), `noChildren`, `noMove`, no `parentTemplates` (goes under any page), `useRoles` with **no roles** |
+| Permission | `activity-log-view` | read the log of pages the user can view |
+| Permission | `activity-log-add` | add notes to pages the user can view |
 
 The module creates no role. Give the permissions to the project's roles in their migration
 files (`site/RockMigrations/roles/{role}.php`).

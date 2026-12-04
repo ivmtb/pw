@@ -1,6 +1,6 @@
 # PageActivityLog
 
-Activity log entries of a page: hidden child pages with template `pageactivitylog_entry`.
+Activity log entries of a page: hidden child pages with template `activity_entry`.
 The module is not autoloaded; get it when you need it, or use the `Page` methods its hooks add:
 
 ```php
@@ -39,10 +39,10 @@ Added by the module's hook files (AutoloadHooks), available while the module is 
 
 | Constant | Value |
 |---|---|
-| `PageActivityLog::field_message` | `pageactivitylog_message` (read the text: `$entry->pageactivitylog_message`) |
-| `PageActivityLog::template_entry` | `pageactivitylog_entry` |
-| `PageActivityLog::permission_view` | `pageactivitylog_view` |
-| `PageActivityLog::permission_add` | `pageactivitylog_add` |
+| `PageActivityLog::field_message` | `message`, a shared field (read the text: `$entry->message`) |
+| `PageActivityLog::template_entry` | `activity_entry` |
+| `PageActivityLog::permission_view` | `activity-log-view` |
+| `PageActivityLog::permission_add` | `activity-log-add` |
 | `PageActivityLog::defaultLimit`, `::maxLimit` | `25`, `100` |
 
 ## Example: record a sent invoice

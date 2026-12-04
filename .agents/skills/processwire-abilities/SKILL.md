@@ -90,7 +90,7 @@ Example: `API.md` → Hooks.
 
 Set `'mcp' => true`, or `'mcp' => ['name' => 'search_articles', 'title' => 'Search articles']` for a
 nicer tool name (`[A-Za-z0-9_-]{1,64}`, unique). Default tool name: the ability name with `/` → `_`.
-The user also needs `mcp_use`. Verify with `processwire-mcp` workflow 4.
+The user also needs `mcp-use`. Verify with `processwire-mcp` workflow 4.
 
 ## 5. Debug
 

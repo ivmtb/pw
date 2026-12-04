@@ -8,7 +8,7 @@ namespace ProcessWire;
  * Adds Page::activities(int $limit = 25, int $start = 0): PageArray, the page's activity
  * log entries, newest first. No access check.
  *
- *   foreach ($order->activities() as $entry) echo $entry->pageactivitylog_message;
+ *   foreach ($order->activities() as $entry) echo $entry->message;
  */
 
 return [

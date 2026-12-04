@@ -24,7 +24,7 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
   edit endpoint or a delete permission for other roles; a wrong note is corrected with a new note.
 - **Messages are sentences for people**, translated with `__()`, with the values that matter:
   `sprintf(__('Invoice %1$s sent to %2$s'), $number, $email)`. No JSON or IDs for code.
-- **Access = permission + the record.** `pageactivitylog_view` / `pageactivitylog_add` and
+- **Access = permission + the record.** `activity-log-view` / `activity-log-add` and
   view access to the page. Don't give the entry template roles: that would expose every log
   through `/api/pw/`.
 - **Office features don't import each other:** routes render `<ActivityDrawer pageId />` next to
@@ -42,13 +42,13 @@ The module creates no role. Add the permissions to the project's role files:
 return [
 	'page-view',
 	'page-edit',
-	'pageactivitylog_view',  // read the log of records the role can view
-	'pageactivitylog_add',   // add notes to them
+	'activity-log-view',  // read the log of records the role can view
+	'activity-log-add',   // add notes to them
 ];
 ```
 
 Migrate, then check `GET /api/auth/me/` lists both permissions for a user with the role.
-Read-only roles (accounting, viewers) get only `pageactivitylog_view`.
+Read-only roles (accounting, viewers) get only `activity-log-view`.
 
 ## 2. Show the log on an Office screen
 
@@ -70,7 +70,7 @@ Reference: `office/src/routes/_app/items/$id.tsx`. It renders an "Activity" butt
 a floating drawer (`SheetContent variant="floating"`): "Add a note" box and button, then the
 entries, newest first. Keep it that minimal: no descriptions or helper text. Entries load
 when the drawer opens and page with "Show older" (20 at a time). Without
-`pageactivitylog_view` the button isn't rendered; without `pageactivitylog_add` there's no
+`activity-log-view` the button isn't rendered; without `activity-log-add` there's no
 note box; only superusers get the trash icon. After code adds an entry in a mutation the screen triggers,
 invalidate `activityKeys.page(id)` from the route (or `activityKeys.all`).
 
@@ -137,14 +137,14 @@ no trash icon; then as a superuser: delete an entry (confirmation, entry gone).
 
 | Symptom | Check |
 |---|---|
-| No Activity button in Office | User lacks `pageactivitylog_view` (`/api/auth/me/` → `access.permissions`) |
-| No note box | User lacks `pageactivitylog_add` |
+| No Activity button in Office | User lacks `activity-log-view` (`/api/auth/me/` → `access.permissions`) |
+| No note box | User lacks `activity-log-add` |
 | `404 Page not found` | Page doesn't exist, user can't view it (template access), it's an entry, or it's in the trash |
 | `403 Access denied` | Missing permission. Not template access on the entry template: that stays without roles |
 | `422` | `message` empty, not a string, or over 5000 characters; `limit` over 100 |
-| Entries visible in `/api/pw/` | Someone gave `pageactivitylog_entry` template access to a role: remove it (superusers always see them) |
-| Entries in `children()` / a JsonApi children list | They're hidden; a selector with `include=hidden`/`status=all` as superuser shows them. Filter `template!=pageactivitylog_entry` |
-| `numChildren` counts entries | Expected. Count real children with `$page->numChildren('template!=pageactivitylog_entry')` |
+| Entries visible in `/api/pw/` | Someone gave `activity_entry` template access to a role: remove it (superusers always see them) |
+| Entries in `children()` / a JsonApi children list | They're hidden; a selector with `include=hidden`/`status=all` as superuser shows them. Filter `template!=activity_entry` |
+| `numChildren` counts entries | Expected. Count real children with `$page->numChildren('template!=activity_entry')` |
 | Page can't be deleted: "has children" | It has children other than entries: delete recursively. Entries alone are removed by the `delete-with-page` hook |
 | Delete returns `403` / no trash icon in Office | Only superusers can delete entries, by design |
 | `Page::addActivity` undefined | Module not installed, or modules not refreshed after adding hook files |

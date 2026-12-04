@@ -6,7 +6,7 @@ namespace ProcessWire;
  * Add a note to the activity log of a page
  *
  * Adds `message` as a new entry of page {id}, written by the current user. Requires the
- * pageactivitylog_add permission and view access to the page. Entries can't be edited
+ * activity-log-add permission and view access to the page. Entries can't be edited
  * or deleted afterwards.
  */
 

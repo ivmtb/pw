@@ -10,7 +10,7 @@ description: Workflows for the Mcp module (site/modules/Mcp), the MCP server at 
 - `site/modules/Mcp/AGENTS.md`: protocol, access layers, content tools, field input schemas, file downloads.
 - `site/modules/Abilities/AGENTS.md`: abilities (custom tools are abilities with `'mcp' => true`).
 - `site/modules/Auth/AGENTS.md` → "API keys": personal keys (`pwk_…`).
-- Example: `site/modules/Blueprint/RockMigrations/templates/item.php` (template opt-in) and
+- Example: `site/modules/Blueprint/migrations/templates/blueprint_item.php` (template opt-in) and
   `site/modules/Blueprint/abilities/find-items.php` (custom tool).
 
 This skill covers workflows only. If it disagrees with those docs, the docs win; update this skill.
@@ -33,7 +33,7 @@ schema, code or settings through it. For developer tooling, use AgentTools (`--a
    'mcpDescription' => 'News articles shown on the website',          // optional, helps the model
    ```
 
-   For a template that a module owns, edit the file in the module's `RockMigrations/templates/`.
+   For a template that a module owns, edit the file in the module's `migrations/templates/` (or `RockMigrations/templates/`).
    To stop exposing a template, set `'mcp' => []`. Removing the key changes nothing, because
    migrations are additive.
 3. **Run the migration** (`processwire-migrations`, workflow 8). Check the saved setting:
@@ -53,7 +53,7 @@ Use migration files only (`processwire-migrations`, workflow 3):
 
 ```php
 // site/RockMigrations/roles/editor.php
-return ['page-view', 'page-edit', 'page-delete', 'mcp_use'];
+return ['page-view', 'page-edit', 'page-delete', 'mcp-use'];
 
 // site/RockMigrations/afterData.php
 $rm->setTemplateAccess('article', 'editor', 'view, edit, create');
@@ -97,7 +97,7 @@ Automated, read-only, with a temporary user, role and key (cleaned up afterwards
 ```
 
 It checks auth failures, initialize, 202/405, tools/list, `isError` on bad input, and 403 without
-`mcp_use`. It also prints the tool names the role sees, so compare them with what you expect.
+`mcp-use`. It also prints the tool names the role sees, so compare them with what you expect.
 
 To test writes, call the tool by hand with a `zz-` test user's key and clean up the pages:
 
@@ -139,7 +139,7 @@ Return `null` to leave a field out.
 |---|---|
 | 401 `Authentication required` | No `Authorization` header reached PHP. Behind Apache, see `.htaccess` in `Auth/README.md` |
 | 401 `Invalid API key` | Wrong, replaced or revoked key, or the user is unpublished |
-| 403 `may not use the MCP server` | No `mcp_use` on any of the user's roles |
+| 403 `may not use the MCP server` | No `mcp-use` on any of the user's roles |
 | Tool missing | Template has no `mcp` value (check the saved setting, workflow 1.3); operation not listed; the user lacks the permission in the template's context (workflow 2); tool name clash (`errors` log: `Mcp: skipped ability`) |
 | Field missing from create/update | Not in `mcpFields`; field access (`useRoles`) denies edit; read-only kind; custom kind (workflow 6) |
 | `isError` with `invalid_input` | Read `errors`: unknown property (typo), required field, enum, or a download error under `{field}.add.{i}.url` |

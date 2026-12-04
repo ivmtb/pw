@@ -3,8 +3,11 @@
 namespace ProcessWire;
 
 /**
- * Permission pageactivitylog_view
+ * Permission activity-log-view
  *
  * Read the activity log of pages the user can view.
  */
-return 'View the activity log of pages';
+return [
+	'title' => 'View the activity log of pages',
+	'renamedFrom' => 'pageactivitylog_view',
+];

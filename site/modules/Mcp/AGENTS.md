@@ -26,10 +26,10 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
 ## Access
 
 1. **Authentication**: personal API key, `Authorization: Bearer pwk_…` (Auth module, field
-   `auth_api_key` on the user template; generate it in the admin user editor). The request runs
+   `api_key` on the user template; generate it in the admin user editor). The request runs
    as that user, with no session and no CSRF. Without a key or session: 401 with
    `WWW-Authenticate: Bearer`. An invalid `pwk_` key: 401.
-2. **Permission `mcp_use`** (this module's `RockMigrations/permissions/use.php`): needed to
+2. **Permission `mcp-use`** (this module's `migrations/permissions/mcp-use.php`): needed to
    connect at all (403). Give it to the user's roles in a role migration file.
 3. **Per tool**: each ability's permission. Content tools check template access:
    find/get need `page-view`, create needs `page-edit` + the template's create role, update
@@ -71,7 +71,7 @@ Template names with `-` or `_` become `_` in tool names (`basic-page` → `find_
 Setup → Templates → Edit has a read-only **MCP** tab (`hooks/template-editor-tab.php`,
 `classes/TemplateTab.php`; not on system templates). It shows the template's settings with
 explanations, the tools they create (tool, ability, permission), which roles can run each
-tool (and whether they have `mcp_use`), how each field is seen (read/write, read-only, not in
+tool (and whether they have `mcp-use`), how each field is seen (read/write, read-only, not in
 `mcpFields`), warnings (unknown operations or fields, no `mcpDescription`, no migration file
 found), and the migration code to paste. Data comes from `ContentAbilities::describe()`, which
 uses the same checks as the tools (`allows()`, field kinds, `Mcp::fieldInputSchema()`).
@@ -127,7 +127,7 @@ A field with `maxFiles = 1` replaces its file.
 | `classes/TemplateTab.php` | Read-only MCP tab in the template editor |
 | `hooks/template-editor-tab.php` | `ProcessTemplate::buildEditForm`: adds the tab (AutoloadHooks) |
 | `api/index.post.php` | `POST /api/mcp/` (thin: calls `handleHttp()`) |
-| `RockMigrations/permissions/use.php` | `mcp_use` |
+| `migrations/permissions/mcp-use.php` | `mcp-use` |
 
 Hookable: `Mcp::getTools()`, `Mcp::fieldInputSchema()`. Requires Auth, ApiRouter, JsonApi, Abilities,
 RockMigrations. `autoload: true` (one hook in `init()`).

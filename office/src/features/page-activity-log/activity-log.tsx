@@ -31,8 +31,8 @@ import { DeleteEntryDialog } from "./delete-entry-dialog"
 
 /**
  * "Activity" button that opens the page's activity log in a floating drawer: a note box
- * (with `pageactivitylog_add`), then the entries, newest first, with a delete action for
- * superusers. Renders nothing without `pageactivitylog_view`. Entries load when the drawer
+ * (with `activity-log-add`), then the entries, newest first, with a delete action for
+ * superusers. Renders nothing without `activity-log-view`. Entries load when the drawer
  * opens. Put it in the top bar from the record's route:
  *
  *   <HeaderActions><ActivityDrawer pageId={page.id} /></HeaderActions>

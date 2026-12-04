@@ -6,10 +6,10 @@
  * Usage (from the ProcessWire root, inside DDEV):
  *   ddev exec php .agents/skills/processwire-migrations/scripts/export.php field summary
  *   ddev exec php .agents/skills/processwire-migrations/scripts/export.php template basic-page --write
- *   ddev exec php .agents/skills/processwire-migrations/scripts/export.php role editor --write=site/modules/MyModule/RockMigrations
+ *   ddev exec php .agents/skills/processwire-migrations/scripts/export.php role shop-editor --write=site/modules/Shop/migrations
  *
  * Prints the file to stdout. --write saves it to site/RockMigrations/{type}s/{name}.php (or to
- * the given RockMigrations folder) and never overwrites an existing file. Only settings that
+ * the given folder: a module's migrations/ (file name = name) or RockMigrations/ (prefix removed)) and never overwrites an existing file. Only settings that
  * differ from a new item's defaults are exported. Template access is not exported as settings;
  * it is printed as $rm->setTemplateAccess() lines to put in afterData.php.
  *
@@ -26,7 +26,7 @@ foreach (array_slice($argv, 3) as $arg) {
 }
 $types = ['field' => 'fields', 'template' => 'templates', 'role' => 'roles', 'permission' => 'permissions'];
 if (!isset($types[$type]) || !$name) {
-	fwrite(STDERR, "Usage: php export.php field|template|role|permission <name> [--write[=path/to/RockMigrations]]\n");
+	fwrite(STDERR, "Usage: php export.php field|template|role|permission <name> [--write[=path/to/migrations]]\n");
 	exit(1);
 }
 

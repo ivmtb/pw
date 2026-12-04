@@ -19,7 +19,7 @@ const CONTAINER_TEMPLATE = "blueprint_items"
 
 export const itemSchema = pageSchema(
   z.object({
-    blueprint_summary: z.string().nullable().optional(),
+    summary: z.string().nullable().optional(),
   })
 )
 export type Item = z.infer<typeof itemSchema>
@@ -64,7 +64,7 @@ export const itemListQueryOptions = (search: ItemSearch) =>
           sort: search.sort,
           limit: PAGE_SIZE,
           start: (search.page - 1) * PAGE_SIZE,
-          fields: "blueprint_summary",
+          fields: "summary",
         },
         itemListSchema
       ),
@@ -86,7 +86,7 @@ export const itemStatsQueryOptions = () =>
             sort: "-modified",
             limit: 5,
             selector: `modified>=${weekAgo}`,
-            fields: "blueprint_summary",
+            fields: "summary",
           },
           itemListSchema
         ),
@@ -112,7 +112,7 @@ type ItemInput = Omit<ItemFormValues, "published"> & { published?: boolean }
 const toBody = (values: ItemInput) => ({
   title: values.title,
   published: values.published,
-  fields: { blueprint_summary: values.summary },
+  fields: { summary: values.summary },
 })
 
 export function updateItem(id: number, values: ItemInput) {

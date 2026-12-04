@@ -18,7 +18,9 @@ return [
 	'icon' => 'file-text-o',
 	'fields' => [
 		'title',
-		'blueprint_summary',
+		// shared site field (site/RockMigrations/fields/summary.php); the description is set for
+		// this template only (field context): label, description, notes, required, columnWidth…
+		'summary' => ['description' => 'Short plain-text summary shown in lists.'],
 	],
 	'parentTemplates' => [
 		'blueprint_items',

@@ -83,7 +83,8 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   `site/ready.php` or a module's `init()`/`ready()`.
 - Control access with ProcessWire roles, permissions and template access, not in endpoint code.
 - Fields, templates, roles, permissions and template access are created only by RockMigrations
-  config migration files (`site/RockMigrations/` or a module's `RockMigrations/`), never in the
+  config migration files (`site/RockMigrations/`, or a module's `migrations/`: same format, the
+  file name is the name with no module prefix, via the `MigrationHelper` module), never in the
   admin. See the `processwire-migrations` skill. New modules follow `site/modules/Blueprint/`
   (see its `AGENTS.md` and the `processwire-blueprint` skill), except utility modules
   (libraries like `Pdf`, no schema or endpoints): module class, own files and docs only.

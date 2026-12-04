@@ -12,10 +12,10 @@ import { api } from "@/lib/api"
  * in the top bar with <HeaderActions>.
  */
 
-export const VIEW_PERMISSION = "pageactivitylog_view"
-export const ADD_PERMISSION = "pageactivitylog_add"
+export const VIEW_PERMISSION = "activity-log-view"
+export const ADD_PERMISSION = "activity-log-add"
 
-/** Mirrors the field's maxlength in Core (pageactivitylog_message) */
+/** Mirrors the field's maxlength in Core (message, max in the POST endpoint) */
 export const MESSAGE_MAX = 5000
 const PAGE_SIZE = 20
 

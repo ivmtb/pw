@@ -7,7 +7,7 @@ import { itemFormSchema, itemKeys, updateItem, type Item, type ItemFormValues } 
 
 const toFormValues = (item: Item | null): ItemFormValues => ({
   title: item?.title ?? "",
-  summary: item?.fields.blueprint_summary ?? "",
+  summary: item?.fields.summary ?? "",
   published: item?.published ?? true,
 })
 
@@ -40,7 +40,6 @@ export function ItemFormDialog({
     // `published` only when the user may change it; JsonApi keeps the current state otherwise
     mutationFn: (values: ItemFormValues) =>
       updateItem(item!.id, { ...values, published: canPublish ? values.published : undefined }),
-    fieldMap: { blueprint_summary: "summary" },
     invalidates: [itemKeys.all],
     successMessage: "Item saved",
     errorMessage: "Couldn't save the item",

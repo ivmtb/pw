@@ -18,7 +18,7 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
 
 | Part | Location | Name / URL | Skill |
 |---|---|---|---|
-| Fields, templates, roles, permissions, access | `RockMigrations/{fields,templates,roles,permissions}/{name}.php`, `afterData.php` | `{modulelower}_{name}`, constant `MyModule::field_name` | `processwire-migrations` |
+| Fields, templates, roles, permissions, access | `migrations/{fields,templates,roles,permissions}/{name}.php`, `afterData.php` | file name = name (global, no prefix), constant `MyModule::field_name` written in the class | `processwire-migrations` |
 | HTTP endpoint for a front-end | `api/{name}.{method}.php` + `api/_openapi.php` | `/api/{module-kebab}/{name}/` | `processwire-api-router`, `processwire-openapi` |
 | Action for AI clients / several channels | `abilities/{name}.php` | `{module-kebab}/{name}` | `processwire-abilities`, `processwire-mcp` |
 | Hook | `hooks/{name}.php` | `{module-kebab}/{name}` | `processwire-autoload-hooks` |
@@ -26,9 +26,12 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
 | Settings | `MyModule.config.php` (`MyModuleConfig extends ModuleConfig`) | `$modules->get('MyModule')->setting` | |
 | Business logic | Module methods or `classes/` | | |
 
-`ProjectTracking` → kebab `project-tracking` (URLs, abilities, hooks) and prefix `projecttracking_`
-(schema). Site-wide things that no module owns go in `site/RockMigrations/`, `site/api/`,
-`site/abilities/`, `site/hooks/` instead, without a prefix.
+`ProjectTracking` → kebab `project-tracking` (URLs, abilities, hooks). Schema names are not
+prefixed. Fields are generic and reused across templates (`summary`, `message`, `due_date`),
+with per-template label/description in field context; templates, permissions and roles are
+specific (`project`, `project-manage`); a field gets a specific name only when it belongs to
+this module alone. Site-wide things that no module owns go in `site/RockMigrations/`,
+`site/api/`, `site/abilities/`, `site/hooks/` instead.
 
 Don't create: template files, markup, CSS/JS, `Page::render` hooks, or schema in the admin.
 
@@ -41,9 +44,8 @@ Don't create: template files, markup, CSS/JS, `Page::render` hooks, or schema in
    ```
 
    It writes `site/modules/ProjectTracking/` with the module class (`autoload => false`,
-   `requires` RockMigrations, `classes/` namespace registered), an empty
-   `RockMigrationsConstants.php` (keep it: RockMigrations only writes the file if it exists), an
-   empty `RockMigrations/` and `AGENTS.md`/`README.md` stubs. It does not install anything.
+   `requires` RockMigrations and MigrationHelper, `classes/` namespace registered), an empty
+   `migrations/` and `AGENTS.md`/`README.md` stubs. It does not install anything.
 2. **Add the parts** the feature needs (workflow 2), schema first.
 3. **Install** (prefix `ddev exec` in ddev):
 
@@ -51,7 +53,7 @@ Don't create: template files, markup, CSS/JS, `Page::render` hooks, or schema in
    echo '$modules->refresh(); $modules->install("ProjectTracking"); echo "ok\n";' | php index.php --at-stdin
    ```
 
-   RockMigrations runs the module's migrations before install and fills `RockMigrationsConstants.php`.
+   MigrationHelper runs the module's `migrations/` before install.
 4. **Document** (workflow 3) and **check** (workflow 4).
 
 To copy Blueprint by hand instead, follow "Creating a module from Blueprint" in its `AGENTS.md`.
@@ -62,7 +64,7 @@ Copy the matching Blueprint file, then follow the part's skill:
 
 | Part | Copy from Blueprint | Also do |
 |---|---|---|
-| Field / template / role / permission | `RockMigrations/fields/summary.php`, `templates/item.php`, `roles/editor.php`, `permissions/manage.php` | Template access in `RockMigrations/afterData.php`. Migrate, then use the generated constants |
+| Field / template / role / permission | `PageActivityLog/migrations/fields/message.php` (Blueprint reuses the site's `summary`), `templates/blueprint_item.php`, `roles/blueprint-editor.php`, `permissions/blueprint-manage.php` | Name the file with the full name. Template access in `migrations/afterData.php`. Add a class constant for names used in code |
 | Endpoint | `api/items.get.php`, `api/_openapi.php` | Add `'ApiRouter'` to `requires`. Docblock right after `namespace`; responses in `_openapi.php` |
 | Ability | `abilities/find-items.php` | Nothing else: Abilities finds it while the module is installed |
 | Hook | `hooks/log-new-items.php` | Refresh modules. Keep the module `autoload => false` |
@@ -84,8 +86,8 @@ After adding schema or hooks, refresh modules (`$modules->refresh()`). Bump `ver
 ## 4. Checklist before shipping
 
 - [ ] `namespace ProcessWire;`, tabs, docblock with current copyright year.
-- [ ] `autoload => false` (hooks are in `hooks/`); `requires` lists RockMigrations / ApiRouter / Abilities as used.
-- [ ] All schema in `RockMigrations/`, prefixed, underscores in file names, no `'name'` key; code uses constants.
+- [ ] `autoload => false` (hooks are in `hooks/`); `requires` lists RockMigrations + MigrationHelper / ApiRouter / Abilities as used.
+- [ ] All schema in `migrations/`, file name = name; existing generic fields reused (field context for per-template settings), specific names only for module-only items, underscores for fields/templates, hyphens for permissions/roles, no `'name'` key; code uses class constants.
 - [ ] Access through roles, permissions and template access, not checks in endpoints/abilities/hooks.
 - [ ] Endpoints return arrays, use `$page->viewable(false)`, are documented in `_openapi.php`.
 - [ ] Thin endpoint/ability/hook files; logic in module methods or `classes/`.

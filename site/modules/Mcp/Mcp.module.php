@@ -2,8 +2,6 @@
 
 namespace ProcessWire;
 
-require_once __DIR__ . '/RockMigrationsConstants.php';
-
 use Abilities\Ability;
 use Abilities\AbilityException;
 use Abilities\SchemaValidator;
@@ -20,7 +18,7 @@ use Mcp\ContentAbilities;
  *
  *   Mcp.module.php                JSON-RPC handling, tool list, content abilities hook
  *   Mcp.config.php                settings (McpConfig)
- *   RockMigrations/permissions/   mcp_use: needed to connect
+ *   migrations/permissions/       mcp-use: needed to connect (MigrationHelper)
  *   api/index.post.php            POST /api/mcp/
  *   classes/ContentAbilities.php  typed content tools per template
  *   classes/RemoteFile.php        safe download of files added by URL
@@ -43,7 +41,8 @@ use Mcp\ContentAbilities;
  */
 class Mcp extends WireData implements Module, ConfigurableModule {
 
-	use \Mcp\RockMigrationsConstants;
+	/** Permission to connect, defined in migrations/permissions/ */
+	const permission_use = 'mcp-use';
 
 	/** Protocol versions this server speaks, newest first */
 	const protocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -72,7 +71,7 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 			'singular' => true,
 			// Autoload: adds content abilities to the Abilities registry (one hook, nothing else)
 			'autoload' => true,
-			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'Auth', 'ApiRouter', 'JsonApi', 'Abilities'],
+			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'Auth', 'ApiRouter', 'JsonApi', 'Abilities'],
 		];
 	}
 

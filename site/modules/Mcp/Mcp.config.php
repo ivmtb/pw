@@ -27,7 +27,7 @@ class McpConfig extends ModuleConfig {
 		$f->label = $this->_('Connecting');
 		$f->icon = 'plug';
 		$f->value = '<p>' . sprintf($this->_('Server URL: %s'), "<code>$url</code>") . '</p><p>'
-			. $this->_('Users need the "mcp_use" permission (through a role) and a personal API key: edit the user and choose "Generate a key". Clients send it as "Authorization: Bearer pwk_…".') . '</p><p>'
+			. $this->_('Users need the "mcp-use" permission (through a role) and a personal API key: edit the user and choose "Generate a key". Clients send it as "Authorization: Bearer pwk_…".') . '</p><p>'
 			. $this->_('Content tools come from templates with an "mcp" setting in their RockMigrations file, e.g. \'mcp\' => [\'find\', \'get\', \'create\', \'update\']. Other tools are abilities with \'mcp\' => true.') . '</p>';
 		$inputfields->add($f);
 

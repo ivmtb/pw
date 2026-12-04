@@ -3,15 +3,20 @@
 namespace ProcessWire;
 
 /**
- * Field pageactivitylog_message
+ * Field message
  *
- * The text of one activity entry: a note written by a user or a message added by code.
- * Plain text, one language (entries record what was written, they are not translated).
+ * Shared plain-text message, reusable by any template that needs one (activity entries, notes,
+ * comments). Generic settings only: per-template settings (required, label, rows) go in the
+ * template's 'fields' list (field context), see ../templates/activity_entry.php.
+ * One language: a message records what was written, it is not translated.
  */
 return [
 	'type' => 'textarea',
 	'label' => 'Message',
 	'rows' => 3,
-	'maxlength' => 5000,
-	'required' => 1,
+	// generic: not required, no length limit (activity entries: required in the template, max
+	// length checked by the POST endpoint). Set explicitly to reset the settings of the old field.
+	'required' => 0,
+	'maxlength' => 0,
+	'renamedFrom' => ['activity_message', 'pageactivitylog_message'],
 ];

@@ -384,6 +384,7 @@ each documented in its own `AGENTS.md`:
 | **OpenApi** | One OpenAPI 3.1 spec for all of the above at `/api/openapi/` (typed schema per template), interactive docs (Scalar) at `/api/openapi/ui/`. Modules contribute with a `getOpenApi()` method | `site/modules/OpenApi/AGENTS.md` |
 | **Abilities** | Registry of abilities: named actions with a JSON Schema input, a permission and a handler, one file each in `site/abilities/` or `site/modules/{Module}/abilities/`. Run from PHP (`$abilities->run()`), REST (`/api/abilities/…`) and MCP | `site/modules/Abilities/AGENTS.md` |
 | **Mcp** | MCP server at `/api/mcp/` for site users (Claude, ChatGPT, …) with their personal API key. Tools: abilities with `'mcp' => true`, plus typed content tools (`find_article`, `create_article`, …) for templates with an `'mcp'` setting in their migration file | `site/modules/Mcp/AGENTS.md` |
+| **MigrationHelper** | Config migrations in a module's `migrations/` folder (same format as RockMigrations config migrations) with names that are not prefixed: `migrations/fields/invoice_number.php` → field `invoice_number`. Runs inside RockMigrations' run; shared definitions are created once (owner: a `RockMigrations/` file, else the module that created the item, else the first module alphabetically); `'renamedFrom'` renames existing items | `site/modules/MigrationHelper/AGENTS.md`, `processwire-migrations` skill |
 | **AutoloadHooks** | Hooks as files, one per file returning `['hook' => 'Pages::saved', 'handler' => fn]`, in `site/hooks/` or `site/modules/{Module}/hooks/` (module needn't be autoload). Discovered on Modules → Refresh and cached; files load when their hook fires. Use instead of `site/init.php`/`ready.php` | `site/modules/AutoloadHooks/AGENTS.md` |
 
 Guidelines:
@@ -393,7 +394,7 @@ Guidelines:
 - An action that MCP clients (or several adapters) should use is an **ability**, not an
   endpoint (`processwire-abilities` skill). To let site users work on a content type through
   MCP, add `'mcp' => [...]` to its template migration file (`processwire-mcp` skill).
-- Personal API keys (`pwk_…`, one per user, `auth_api_key` field) act as that user on every
+- Personal API keys (`pwk_…`, one per user, `api_key` field) act as that user on every
   API. `$config->apiKeys` are shared client keys without a user.
 - Access control is ProcessWire's own: roles, permissions and template access settings decide
   what the API returns. Configure access there instead of adding checks in endpoint code.
@@ -426,14 +427,19 @@ schema in the admin or with one-off scripts. Page content is not migrated.
 | Location | Names | Use for |
 |---|---|---|
 | `site/RockMigrations/{fields,templates,roles,permissions}/{name}.php` | as the file name (`body`) | Site-wide schema |
-| `site/modules/{Module}/RockMigrations/{type}/{name}.php` | prefixed (`mymodule_body`) | Schema a module owns |
+| `site/modules/{Module}/migrations/{type}/{name}.php` | as the file name (`invoice_number`) | Schema of a module (MigrationHelper module) |
+| `site/modules/{Module}/RockMigrations/{type}/{name}.php` | prefixed (`mymodule_body`) | Older and third-party modules |
+
+Names are global. Two modules may define the same field or template: it is created once and
+one file owns it, the others are skipped (see `site/modules/MigrationHelper/AGENTS.md`). A
+`migrations/` item file can rename an existing item with `'renamedFrom' => 'old_name'`.
 
 Examples: `site/RockMigrations/fields/summary.php`, `site/RockMigrations/templates/basic-page.php`.
 Workflows (add, change, export existing, rename/delete, deploy, debug): the
 `processwire-migrations` skill (`.agents/skills/processwire-migrations/`).
 
 New modules copy the structure of **`site/modules/Blueprint/`**. It has working examples of
-every file type, and its `AGENTS.md` lists the rules: file formats, prefixes, constants, hook
+every file type, and its `AGENTS.md` lists the rules: file formats, naming, constants, hook
 files, additive changes, endpoint conventions.
 
 Utility modules (libraries other modules call, with no schema or endpoints of their own) don't
@@ -456,7 +462,7 @@ project built on P3):
 
 | Feature module | Role | Docs |
 |---|---|---|
-| **PageActivityLog** | Activity log for any page (order, customer, invoice): user notes and messages added by code, on demand only (no change tracking). Entries are hidden child pages (`pageactivitylog_entry`) with author and date, never edited, deleted only by superusers (`DELETE /api/page-activity-log/{id}/{entry}/`); JsonApi doesn't expose them. `$page->addActivity('Invoice 2026-00042 sent')`, `$page->activities()`; `GET`/`POST /api/page-activity-log/{id}/` with permissions `pageactivitylog_view` / `pageactivitylog_add` plus view access to the page | `site/modules/PageActivityLog/AGENTS.md`, `API.md`, `processwire-page-activity-log` skill; Office `<ActivityDrawer pageId />` |
+| **PageActivityLog** | Activity log for any page (order, customer, invoice): user notes and messages added by code, on demand only (no change tracking). Entries are hidden child pages (`activity_entry`) with author and date, never edited, deleted only by superusers (`DELETE /api/page-activity-log/{id}/{entry}/`); JsonApi doesn't expose them. `$page->addActivity('Invoice 2026-00042 sent')`, `$page->activities()`; `GET`/`POST /api/page-activity-log/{id}/` with permissions `activity-log-view` / `activity-log-add` plus view access to the page | `site/modules/PageActivityLog/AGENTS.md`, `API.md`, `processwire-page-activity-log` skill; Office `<ActivityDrawer pageId />` |
 
 ## Deployment
 

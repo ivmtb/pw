@@ -32,7 +32,7 @@ Safety rules:
 
 ## Giving someone access
 
-1. Give the user a role that includes the **mcp_use** permission and access to the content
+1. Give the user a role that includes the **mcp-use** permission and access to the content
    types they should work on. This is set in migration files by the developer.
 2. In **Access → Users**, edit the user. Under **API key**, choose **Generate a key** and save.
    The key (`pwk_…`) is shown once, so copy it right away. Generating again replaces it, and

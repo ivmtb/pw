@@ -57,7 +57,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	];
 
 	/** User field holding the SHA-256 hash of the user's personal API key (RockMigrations/fields/api_key.php). */
-	const apiKeyField = 'auth_api_key';
+	const apiKeyField = 'api_key';
 
 	/** Prefix of personal API keys, so they can be told apart from $config->apiKeys and found by secret scanners. */
 	const apiKeyPrefix = 'pwk_';
@@ -89,7 +89,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			'autoload'     => true,
 			'singular'     => true,
 			'configurable' => true,
-			'requires'     => ['ProcessWire>=3.0.173'], // URL hooks
+			'requires'     => ['ProcessWire>=3.0.173', 'MigrationHelper'], // URL hooks; schema in migrations/
 		];
 	}
 
@@ -423,7 +423,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$has = $this->hasApiKey($page);
 		/** @var InputfieldRadios $f */
 		$f = $this->wire()->modules->get('InputfieldRadios');
-		$f->attr('name', '_auth_api_key_action');
+		$f->attr('name', '_api_key_action');
 		$f->label = $this->_('API key');
 		$f->icon  = 'key';
 		$f->description = $has
@@ -448,7 +448,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$page = $event->object->getPage();
 		if (!$page instanceof User || !$page->template->fieldgroup->hasField(self::apiKeyField)) return;
 
-		$action = (string) $this->wire()->input->post('_auth_api_key_action');
+		$action = (string) $this->wire()->input->post('_api_key_action');
 		if ($action === 'generate') {
 			$token = $this->newApiKey();
 			$page->set(self::apiKeyField, hash('sha256', $token));

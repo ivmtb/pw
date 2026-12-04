@@ -64,7 +64,7 @@ class TemplateTab extends Wire {
 			$tab->add($this->markup('mcp_tools', 'Tools', $this->renderTools($info),
 				'One tool per operation. Clients only see the tools their user may run.'));
 			$tab->add($this->markup('mcp_roles', 'Who can use the tools', $this->renderRoles($info),
-				'Checked per role with the same rules as the tools: the role needs mcp_use to connect, and the operation\'s permission with access to this template (Access tab). Users combine all their roles.'));
+				'Checked per role with the same rules as the tools: the role needs mcp-use to connect, and the operation\'s permission with access to this template (Access tab). Users combine all their roles.'));
 		}
 		$tab->add($this->markup('mcp_fields', 'Fields', $this->renderFields($info),
 			'How MCP clients see each field of this template. Field access (Access tab of a field) still applies per user.',
@@ -151,7 +151,7 @@ class TemplateTab extends Wire {
 	}
 
 	protected function renderRoles(array $info): string {
-		$table = $this->table(array_merge(['Role', 'mcp_use (connect)'], array_keys($info['tools'])));
+		$table = $this->table(array_merge(['Role', 'mcp-use (connect)'], array_keys($info['tools'])));
 		foreach ($info['roles'] as $role) {
 			$row = ['<code>' . $this->encode($role['name']) . '</code>' . ($role['superuser'] ? ' <em>(all)</em>' : ''), $this->check($role['mcpUse'])];
 			foreach ($role['operations'] as $allowed) $row[] = $this->check($allowed);
@@ -209,7 +209,7 @@ class TemplateTab extends Wire {
 
 		$out .= '<p class="description">To remove the template from MCP, set <code>\'mcp\' =&gt; []</code>. Deleting the key '
 			. 'changes nothing: migrations only set the keys a file contains, so the saved value would stay. '
-			. 'Users also need the <code>mcp_use</code> permission and an API key (user editor) to connect.</p>';
+			. 'Users also need the <code>mcp-use</code> permission and an API key (user editor) to connect.</p>';
 		return $out;
 	}
 

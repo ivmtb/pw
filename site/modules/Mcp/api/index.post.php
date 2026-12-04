@@ -8,7 +8,7 @@ namespace ProcessWire;
  * Model Context Protocol over Streamable HTTP (stateless, JSON responses only). Send one
  * JSON-RPC 2.0 message per request: initialize, ping, tools/list or tools/call.
  * Notifications get 202 with no body. Authenticate with a personal API key
- * (Authorization: Bearer pwk_…); the user needs the mcp_use permission.
+ * (Authorization: Bearer pwk_…); the user needs the mcp-use permission.
  */
 
 // site/modules/Mcp/api/index.post.php → POST /api/mcp/

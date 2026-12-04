@@ -3,8 +3,11 @@
 namespace ProcessWire;
 
 /**
- * Permission pageactivitylog_add
+ * Permission activity-log-add
  *
  * Add notes to the activity log of pages the user can view.
  */
-return 'Add notes to the activity log of pages';
+return [
+	'title' => 'Add notes to the activity log of pages',
+	'renamedFrom' => 'pageactivitylog_add',
+];

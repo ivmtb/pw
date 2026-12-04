@@ -3,10 +3,10 @@
 namespace ProcessWire;
 
 /**
- * Field: auth_api_key
+ * Field api_key
  *
  * SHA-256 hash of the user's personal API key (the key itself is never stored). Added to
- * the user template(s) in afterData.php. In the admin, the user edit screen replaces this
+ * the user template(s) in ../afterData.php. In the admin, the user edit screen replaces this
  * field with "Generate / Revoke" controls (Auth::hookApiKeyForm) and shows a new key once.
  */
 return [
@@ -16,4 +16,5 @@ return [
 	'maxlength' => 64,
 	'pattern' => '^[a-f0-9]{64}$',
 	'flags' => 0,
+	'renamedFrom' => 'auth_api_key',
 ];

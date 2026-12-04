@@ -194,13 +194,16 @@ class ContentAbilities extends Wire {
 	/**
 	 * Migration file that defines the template, relative to the site root, or null
 	 *
-	 * site/RockMigrations/templates/{name}.php, or a module's RockMigrations/templates/{file}.php
-	 * for templates named {module_name}_{file} (Blueprint + item.php → blueprint_item).
+	 * site/RockMigrations/templates/{name}.php, a module's migrations/templates/{name}.php
+	 * (MigrationHelper), or a module's RockMigrations/templates/{file}.php for templates named
+	 * {module_name}_{file} (Shop + product.php → shop_product).
 	 */
 	protected function migrationFile(Template $template): ?string {
 		$config = $this->wire()->config;
 		$root = $config->paths->root;
 		$candidates = [$config->paths->site . "RockMigrations/templates/$template->name.php"];
+		$helper = $this->wire()->modules->isInstalled('MigrationHelper') ? $this->wire()->modules->get('MigrationHelper') : null;
+		if ($helper) $candidates[] = (string) $helper->definitionFile('templates', $template->name);
 		foreach (glob($config->paths->siteModules . '*/RockMigrations/templates/*.php') ?: [] as $file) {
 			$module = basename(dirname($file, 3));
 			$prefix = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $module)) . '_';
