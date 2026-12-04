@@ -58,7 +58,7 @@ AI apps and agent users).
 | POST | `/api/oauth/token/` | Form: `authorization_code` or `refresh_token` → tokens; errors `{error, error_description}` |
 | POST | `/api/oauth/revoke/` | Form: `token` (RFC 7009) |
 | GET | `/api/oauth/connections/` | The user's connected apps (`?all=1` for superusers) |
-| DELETE | `/api/oauth/connections/{id}/` | Disconnect |
+| DELETE | `/api/oauth/connections/{id}/` | Disconnect (UserAdmin disconnects another user's app with `Oauth::disconnect($id, $user)`, `/api/user-admin/users/{id}/connections/`) |
 
 Office and the CMS show these as **Connected apps** in the user menu (a dialog,
 `components/connected-apps-dialog.tsx`) for users who may connect apps there; superusers can

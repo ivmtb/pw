@@ -50,7 +50,7 @@ office/
 │   │   └── _app/             screens: index (dashboard), profile, settings,
 │   │       └── items/        a feature's screens: route.tsx (layout, breadcrumb), index,
 │   │                         new, $id
-│   ├── components/           shared across features
+│   ├── components/           shared across features (search-box: list search in the URL)
 │   │   ├── page-form/        forms generated from ProcessWire schemas (see "Forms")
 │   │   ├── custom-form/      building blocks for hand-built forms (see "Forms")
 │   │   ├── data-table.tsx    TanStack Table v9 setup and grid, row selection
@@ -97,6 +97,10 @@ src/features/{feature}/
   (`routes/_app/{feature}/route.tsx` + `index.tsx`, `new.tsx`, `$id.tsx`).
 - Features don't import from each other. Something two features need moves to
   `components/` or `lib/`.
+- `features/users/` (Users screen, `/users`): user management for people with `user-admin`
+  (administrators), on Core's UserAdmin module (`/api/user-admin/`). List, `/users/new` and
+  `/users/$id` (tabs Details, Roles, Connected apps; `?tab=`); role labels and hints in
+  `features/users/roles.json`.
 - UI that works on any record belongs to its own feature and is placed by routes:
   `features/page-activity-log/` (`<ActivityDrawer pageId />`, an Activity button opening the
   record's notes and events in a floating drawer, from Core's PageActivityLog module) sits in

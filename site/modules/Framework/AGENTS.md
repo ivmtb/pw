@@ -74,7 +74,8 @@ Modules → Configure → P3 Framework → *Withhold from administrators*: modul
 Saving applies it at once, both ways. A template that must stay superuser-only in every
 project gets `'noAdministrator' => 1` in its migration file instead.
 
-Administrators can open Office (they get `office-use`); add `office-ai-user` for their own AI
+Administrators can open Office (they get `office-use`) and manage users there (`user-admin`,
+UserAdmin module, Office → Users); add `office-ai-user` for their own AI
 apps, `cms-user` + a website role for the CMS. Never give `administrator` to AI agent users.
 Office code treats them like anyone else: check permissions and template access (`can()`,
 `hasPermission()`), never the role name.

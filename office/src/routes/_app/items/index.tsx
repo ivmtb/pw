@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router"
 import { functionalUpdate, useTable, type SortingState, type Updater } from "@tanstack/react-table"
-import { IconPlus, IconSearch } from "@tabler/icons-react"
+import { IconPlus } from "@tabler/icons-react"
 
 import { BulkActionBar } from "@/components/bulk-actions"
 import { DataTable, dataTableFeatures, selectColumn, sortToState, stateToSort, useRowSelection } from "@/components/data-table"
 import { PageHeader } from "@/components/page-header"
+import { SearchBox } from "@/components/search-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import {
   ITEM_TEMPLATE,
   itemKeys,
@@ -103,7 +103,7 @@ function ItemsPage() {
         }
       />
 
-      <SearchBox value={search.q} onChange={(q) => setSearch({ q, page: 1 })} />
+      <SearchBox value={search.q} onChange={(q) => setSearch({ q, page: 1 })} placeholder="Search by title" label="Search items" />
 
       {isError ? (
         <Alert variant="destructive">
@@ -176,38 +176,5 @@ function ItemsPage() {
       <ItemFormDialog item={editing} onOpenChange={(open) => !open && setEditing(null)} />
       <DeleteItemDialog item={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
     </>
-  )
-}
-
-/** Search field that updates the URL 300 ms after typing stops. */
-function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [text, setText] = useState(value)
-  const [synced, setSynced] = useState(value)
-
-  // The URL changed from elsewhere (back button, "Clear search"): show its value
-  if (value !== synced) {
-    setSynced(value)
-    setText(value)
-  }
-
-  useEffect(() => {
-    if (text === value) return
-    const timer = setTimeout(() => onChange(text), 300)
-    return () => clearTimeout(timer)
-  }, [text, value, onChange])
-
-  return (
-    <InputGroup className="max-w-sm">
-      <InputGroupAddon>
-        <IconSearch />
-      </InputGroupAddon>
-      <InputGroupInput
-        type="search"
-        placeholder="Search by title"
-        aria-label="Search items"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-    </InputGroup>
   )
 }

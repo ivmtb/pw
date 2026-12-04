@@ -10,7 +10,11 @@ namespace ProcessWire;
  * translations (site/languages/{name}.csv). Installing it runs those migrations; later runs
  * include them automatically.
  *
+ * Installs UserAdmin too: user management for Office (/api/user-admin/), which every P3
+ * project has.
+ *
  * site/RockMigrations/ is for the project's own schema (and its languages, beforeAssets.php).
  */
 
 rockmigrations()->installModule('Framework');
+rockmigrations()->installModule('UserAdmin');

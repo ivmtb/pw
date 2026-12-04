@@ -16,6 +16,12 @@
           "access": { "template": "blueprint_item", "action": "view" }
         }
       ]
+    },
+    {
+      "label": "Administration",
+      "items": [
+        { "title": "Users", "to": "/users", "icon": "users", "access": { "permission": "user-admin" } }
+      ]
     }
   ]
 }

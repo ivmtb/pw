@@ -8,6 +8,7 @@ import {
   IconSettings,
   IconStack2,
   IconUserCircle,
+  IconUsers,
   IconWorld,
   type Icon,
 } from "@tabler/icons-react"
@@ -28,6 +29,7 @@ export const icons = {
   settings: IconSettings,
   "stack-2": IconStack2,
   "user-circle": IconUserCircle,
+  users: IconUsers,
   world: IconWorld,
 } satisfies Record<string, Icon>
 

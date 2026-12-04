@@ -1,0 +1,38 @@
+{
+  "administrator": {
+    "label": "Administrator",
+    "description": "Everything in Office, including features added later. Not the CMS or AI access."
+  },
+  "office-user": {
+    "label": "Office user",
+    "description": "Can open Office. What they see there comes from their other roles."
+  },
+  "office-ai-user": {
+    "label": "AI apps (Office)",
+    "description": "Can connect their own AI apps, such as Claude or ChatGPT, to the application."
+  },
+  "office-ai-agent": {
+    "label": "AI agent (Office)",
+    "description": "For AI agent accounts only, never for people. Don't combine with Office user."
+  },
+  "cms-user": {
+    "label": "CMS user",
+    "description": "Can open the CMS. Also needs Website editor or Website admin."
+  },
+  "website-editor": {
+    "label": "Website editor",
+    "description": "Edits pages, items and menus of their websites in the CMS."
+  },
+  "website-admin": {
+    "label": "Website admin",
+    "description": "Website editor, plus the website's settings."
+  },
+  "cms-ai-user": {
+    "label": "AI apps (CMS)",
+    "description": "Can connect their own AI apps to the websites they edit."
+  },
+  "cms-ai-agent": {
+    "label": "AI agent (CMS)",
+    "description": "For AI agent accounts only, never for people. Don't combine with CMS user."
+  }
+}

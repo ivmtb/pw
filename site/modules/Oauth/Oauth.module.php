@@ -412,10 +412,14 @@ class Oauth extends WireData implements Module {
 		}, $rows);
 	}
 
-	/** Disconnect: revoke a token of the current user (superusers: anyone's) */
-	public function disconnect(int $id): bool {
+	/**
+	 * Disconnect: revoke a token of the current user (superusers: anyone's), or of $of (the
+	 * caller has checked that the current user may manage $of, e.g. UserAdmin)
+	 */
+	public function disconnect(int $id, ?User $of = null): bool {
 		$user = $this->wire()->user;
-		$sql = 'UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE id=:id' . ($user->isSuperuser() ? '' : ' AND user_id=' . (int) $user->id);
+		$owner = $of ? ' AND user_id=' . (int) $of->id : ($user->isSuperuser() ? '' : ' AND user_id=' . (int) $user->id);
+		$sql = 'UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE id=:id' . $owner;
 		return $this->exec($sql, [':id' => $id]) > 0;
 	}
 
