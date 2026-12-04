@@ -6,33 +6,34 @@ This project is **P3 Framework**: a base for building small business application
 custom CRMs and ERPs. Design modules, schema and endpoints with that in mind: data-heavy
 back-office apps with users, roles and records, not content websites.
 
-P3 has three parts:
+P3 has three parts, plus an optional CMS:
 
 | Part | Folder | Subdomain | What it is |
 |---|---|---|---|
 | **Core** | repo root (ProcessWire: `site/`, `wire/`) | `core.example.com` (or `crm.`, `erp.`… per project) | Headless ProcessWire: schema, business logic in modules, abilities, REST API, MCP server |
 | **Office** | `office/` | `office.example.com` | Custom admin dashboard (React + Vite) for managing the business |
 | **PWA** | `pwa/` | `app.example.com` | Mobile-optimized progressive web app (React + Vite) for employees or the end product's everyday users, with a simplified UI and a reduced feature set |
+| **CMS** | `cms/` | `cms.example.com` | Optional. Headless CMS app (React + Vite) for editing the websites of the `Cms` module: pages, collections and menus, with a website switcher. Its screens and forms come from the websites' schema |
 
-Core must serve both front ends: keep logic in Core (modules, abilities), expose it through the
+Core must serve every front end: keep logic in Core (modules, abilities), expose it through the
 API, and control who sees what with roles and permissions, not in the front ends.
 
-Office and PWA call Core cross-origin with session cookies. Their origins must be in the Auth
+Office, PWA and CMS call Core cross-origin with session cookies. Their origins must be in the Auth
 module's `corsOrigins` with `corsCredentials` on, and production must use HTTPS
 (`SameSite=None` cookies). See `site/modules/Auth/AGENTS.md`.
 
-Front-end UI in Office and PWA is built in this order, with these skills:
+Front-end UI in Office, PWA and CMS is built in this order:
 
-1. **Visual direction (`frontend-design` skill):** decided once, not per screen. Palette,
-   typefaces, radius and density go into `DESIGN.md` at the repo root, shared by Office and
-   PWA. Change it only when asked to rework the design.
+1. **Visual direction (`DESIGN.md`):** decided once for every P3 app, not per screen or per
+   project: palette, typefaces, radius, density and layout. A project changes only its accent
+   color (home page `accent_color`). Change `DESIGN.md` only when asked to rework the design.
 2. **Theme and components (`shadcn` skill):** `DESIGN.md` becomes the shadcn theme (preset and
    CSS variables). Every screen is composed from shadcn components with semantic tokens; don't
    restyle screens individually or invent a new look per feature.
 3. **Platform details (`modern-web-guidance` skill):** for HTML/CSS/browser APIs the components
    don't cover (forms, accessibility, PWA, performance).
 
-Office and PWA share one front-end stack. Don't add libraries that overlap it:
+Office, PWA and CMS share one front-end stack. Don't add libraries that overlap it:
 
 - React + Vite + TypeScript
 - TanStack Router (file-based routes), TanStack Query (server data), TanStack Table v9 (data grids)
@@ -50,6 +51,13 @@ is meant to match the ProcessWire schema 1:1 (e.g. editing a record), on a scree
 defined.
 
 Office: see `office/AGENTS.md` and the `office-app` skill. Node runs in DDEV (`ddev office …`).
+
+The CMS app is the opposite of Office: its page trees, collection lists and forms are built
+from the websites' schema (`website_*` templates), through JsonApi and `/api/cms/`. It uses the
+same stack and conventions as Office, with one component per ProcessWire field kind
+(`cms/src/components/fields/`). See `cms/AGENTS.md`, `site/modules/Cms/AGENTS.md` and the
+`cms-app` (front end) and `processwire-cms` (Core module, websites, public API) skills. Node
+runs in DDEV (`ddev cms …`).
 
 Front-end conventions (every project built on P3, Office and PWA alike):
 
@@ -79,7 +87,7 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
 (see "Headless architecture" in AGENTS.md and each module's `AGENTS.md`).
 
 - Do not create template files, markup, CSS, JS, or `Page::render` hooks for the site. Front-end
-  code belongs only in `office/` and `pwa/`.
+  code belongs only in `office/`, `pwa/` and `cms/`.
 - Templates and fields define the content schema only.
 - Custom endpoints are ApiRouter files: site-specific ones in `site/api/`, module ones in the
   module's `api/` folder. They return arrays (JSON). Start each with a docblock and add
@@ -94,8 +102,17 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   config migration files (`site/RockMigrations/`, or a module's `migrations/`: same format, the
   file name is the name with no module prefix, via the `MigrationHelper` module), never in the
   admin. See the `processwire-migrations` skill. New modules follow `site/modules/Blueprint/`
-  (see its `AGENTS.md` and the `processwire-blueprint` skill), except utility modules
-  (libraries like `Pdf`, no schema or endpoints): module class, own files and docs only.
+  (see its `AGENTS.md` and the `processwire-blueprint` skill) and define **permissions, not
+  roles**: roles are the project's (`site/RockMigrations/roles/`); a module's template access
+  follows its permission. Utility modules (libraries like `Pdf`, no schema or endpoints) don't
+  follow Blueprint: module class, own files and docs only.
+- **Exception: website content templates.** With the `Cms` module, every `website_*` template
+  that the module does not reserve (page and item types) is made in the ProcessWire admin per
+  project, with any fields; it moves between environments with ProcessWire's export/import.
+  Never write migration files for these templates, and never rename or "fix" them. The
+  reserved ones (`website`, `website_pages`, `website_collection`, `website_menu`,
+  `website_menu_item`) and the module's fields and roles are migrations as usual. See
+  `site/modules/Cms/AGENTS.md` and the `processwire-cms` skill.
 - PDF and email templates are the only kinds of markup allowed: the `Pdf` module's
   `templates/`, `site/pdf/`, or a module's own folder (see `site/modules/Pdf/AGENTS.md` and the
   `processwire-pdf` skill); the `Mailer` module's `templates/`, `site/mail/`, or a module's own

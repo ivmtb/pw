@@ -6,19 +6,24 @@ use Abilities\Ability;
 use Abilities\AbilityException;
 use Abilities\SchemaValidator;
 use Mcp\ContentAbilities;
+use Mcp\Server;
 
 /**
  * Mcp
  *
- * Remote MCP server (Model Context Protocol, Streamable HTTP, stateless) for the people
- * who use the finished site: they connect Claude, ChatGPT or another MCP client with their
- * personal API key and read and write content as themselves. Tools are abilities from the
- * Abilities module with 'mcp' => true, plus typed content tools for templates that opt in
- * with an "mcp" setting in their migration file (find_article, create_article, …).
+ * Remote MCP servers (Model Context Protocol, Streamable HTTP, stateless) for the people and
+ * agents who use the finished site: they connect Claude, ChatGPT or another MCP client with a
+ * personal API key and read and write content as that user. The module serves the **system**
+ * server (POST /api/mcp/: abilities with 'mcp' => true, plus typed content tools for templates
+ * that opt in with an "mcp" setting in their migration file) and runs other modules' servers
+ * through the same handler (Mcp::handleHttp($message, $server), classes/Server.php): the Cms
+ * module serves one per website. A server only lists its own tools.
  *
  *   Mcp.module.php                JSON-RPC handling, tool list, content abilities hook
  *   Mcp.config.php                settings (McpConfig)
- *   migrations/permissions/       mcp-use: needed to connect (MigrationHelper)
+ *   migrations/permissions/       mcp-use: needed to connect to the system server (MigrationHelper)
+ *   migrations/roles/             office-ai-agent: marks agent users of the system server
+ *   classes/Server.php            one MCP server: id, permission, instructions, which tools
  *   api/index.post.php            POST /api/mcp/
  *   classes/ContentAbilities.php  typed content tools per template
  *   classes/RemoteFile.php        safe download of files added by URL
@@ -41,8 +46,14 @@ use Mcp\ContentAbilities;
  */
 class Mcp extends WireData implements Module, ConfigurableModule {
 
-	/** Permission to connect, defined in migrations/permissions/ */
+	/** Permission to connect to the system server, defined in migrations/permissions/ */
 	const permission_use = 'mcp-use';
+
+	/** Role marking agent users of the system server (migrations/roles/) */
+	const role_agent = 'office-ai-agent';
+
+	/** The server of the current request */
+	protected ?Server $server = null;
 
 	/** Protocol versions this server speaks, newest first */
 	const protocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -115,19 +126,42 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 	// ─────────────────────────────────────────────────────────────────
 
 	/**
-	 * Handle one POST to /api/mcp/ (called by api/index.post.php after Auth)
+	 * The system server: the application's tools (abilities without an mcp "server", content
+	 * tools), for users with mcp-use
+	 */
+	public function systemServer(): Server {
+		$config = $this->wire()->config;
+		return new Server(
+			'system',
+			self::permission_use,
+			trim((string) $this->get('serverTitle')) ?: $config->httpHost,
+			fn() => $this->getInstructions(),
+			fn(Ability $ability) => Server::of($ability) === 'system',
+		);
+	}
+
+	/** The server of the current request (the system server outside a request) */
+	public function server(): Server {
+		return $this->server ??= $this->systemServer();
+	}
+
+	/**
+	 * Handle one POST to an MCP endpoint (after Auth): /api/mcp/ (system) or another module's
 	 *
 	 * @param mixed $message Decoded JSON body
+	 * @param Server|null $server The server to answer as; null: the system server
 	 * @return array{0: int, 1: array|null} HTTP status and JSON body (null: no body)
 	 */
-	public function handleHttp(mixed $message): array {
+	public function handleHttp(mixed $message, ?Server $server = null): array {
+		$this->server = $server ?? $this->systemServer();
+		$this->toolMap = null;
 		$user = $this->wire()->user;
 		if (!$user->isLoggedin()) {
 			header('WWW-Authenticate: Bearer realm="mcp"');
 			return [401, ['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => self::invalidRequest, 'message' => 'Authentication required: send Authorization: Bearer <your API key>']]];
 		}
-		if (!$user->hasPermission(self::permission_use)) {
-			return [403, ['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => self::invalidRequest, 'message' => 'Your account may not use the MCP server']]];
+		if (!$user->hasPermission($this->server->permission)) {
+			return [403, ['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => self::invalidRequest, 'message' => 'Your account may not use this MCP server']]];
 		}
 
 		$header = (string) ($_SERVER['HTTP_MCP_PROTOCOL_VERSION'] ?? '');
@@ -176,20 +210,22 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		$this->protocolVersion = in_array($requested, self::protocolVersions, true) ? $requested : self::protocolVersions[0];
 
 		$config = $this->wire()->config;
+		$server = $this->server();
 		return [
 			'protocolVersion' => $this->protocolVersion,
 			'capabilities'    => ['tools' => ['listChanged' => false]],
 			'serverInfo'      => array_filter([
-				'name'    => 'processwire-' . preg_replace('/[^a-z0-9.-]+/', '-', strtolower($config->httpHost)),
-				'title'   => trim((string) $this->get('serverTitle')) ?: $config->httpHost,
+				'name'    => 'processwire-' . preg_replace('/[^a-z0-9.-]+/', '-', strtolower($config->httpHost . ($server->id === 'system' ? '' : '-' . $server->id))),
+				'title'   => $server->title,
 				'version' => (string) self::getModuleInfo()['version'],
 			]),
-			'instructions'    => $this->getInstructions(),
+			'instructions'    => ($server->instructions)(),
 		];
 	}
 
 	/**
-	 * Instructions for the model: who the user is, what content exists, plus the configured text
+	 * Instructions of the system server: who the user is, what content exists, plus the
+	 * configured text
 	 */
 	public function getInstructions(): string {
 		$user  = $this->wire()->user;
@@ -244,7 +280,9 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		$abilities = $this->wire()->modules->get('Abilities');
 		try {
 			$result = $abilities->run($ability, $args, 'mcp');
+			$this->logCall($name, 'ok', $args);
 		} catch (AbilityException $e) {
+			$this->logCall($name, "error {$e->getCode()} {$e->getMessage()}", $args);
 			// Tool errors go back to the model (isError), so it can fix its input and retry
 			return $this->rpcResult($id, [
 				'content' => [['type' => 'text', 'text' => $this->encode($e->toArray())]],
@@ -261,7 +299,8 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
-	 * Tool name => ability, for abilities with 'mcp' that the current user may run
+	 * Tool name => ability, for abilities with 'mcp' that belong to the current server and that
+	 * the current user may run
 	 *
 	 * Tool name: the ability's mcp['name'], or its name with "/" replaced by "_".
 	 * Names must match [A-Za-z0-9_-]{1,64}; duplicates and invalid names are skipped and logged.
@@ -273,7 +312,9 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		/** @var Abilities $abilities */
 		$abilities = $this->wire()->modules->get('Abilities');
 		$this->toolMap = [];
+		$includes = $this->server()->includes;
 		foreach ($abilities->getAllowed(null, ['mcp' => true]) as $ability) {
+			if (!$includes($ability)) continue;
 			$tool = (string) ($ability->mcp['name'] ?? str_replace('/', '_', $ability->name));
 			if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $tool) || isset($this->toolMap[$tool])) {
 				$this->wire()->log->error("Mcp: skipped ability $ability->name: tool name '$tool' is invalid or already used");
@@ -282,6 +323,18 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 			$this->toolMap[$tool] = $ability;
 		}
 		return $this->toolMap;
+	}
+
+	/**
+	 * One line per tool call in the "mcp" log: server, tool, outcome and the page it names
+	 * (Setup → Logs → mcp; the log's user column is the user, agents carry an *-ai-agent role)
+	 */
+	protected function logCall(string $tool, string $outcome, array $args): void {
+		$target = [];
+		foreach (['id', 'page', 'item', 'collection', 'menu', 'template'] as $key) {
+			if (isset($args[$key]) && is_scalar($args[$key])) $target[] = "$key=" . mb_substr((string) $args[$key], 0, 80);
+		}
+		$this->wire()->log->save('mcp', trim("{$this->server()->id} $tool $outcome " . implode(' ', $target)));
 	}
 
 	// ─────────────────────────────────────────────────────────────────

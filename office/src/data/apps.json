@@ -2,6 +2,7 @@
   "items": [
     { "label": "Office", "description": "Manage the business", "icon": "briefcase", "app": "office" },
     { "label": "App", "description": "Mobile app for everyday work", "icon": "device-mobile", "app": "app" },
+    { "label": "CMS", "description": "Edit the websites", "icon": "world", "app": "cms" },
     { "label": "System", "description": "ProcessWire admin", "icon": "server-cog", "app": "admin" }
   ]
 }

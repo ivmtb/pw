@@ -82,7 +82,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	protected array $refChain = [];
 
 	/** Read-only page keys ignored in write requests, so a read response can be sent back. */
-	const readOnlyPageKeys = ['id', 'path', 'parentId', 'locked', 'created', 'modified', 'publishedAt', 'sort', 'numChildren', 'access'];
+	const readOnlyPageKeys = ['id', 'path', 'parentId', 'locked', 'created', 'modified', 'publishedAt', 'createdBy', 'modifiedBy', 'sort', 'numChildren', 'access'];
 
 	/** Image variation sizes from module config: name => [width, height]. */
 	protected ?array $imageSizes = null;
@@ -208,7 +208,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			return;
 		}
 
-		$page = $this->getPageById((int) array_shift($segments));
+		// Files may also be uploaded to a repeater item or FieldsetPage (stored under the admin)
+		$id   = (int) array_shift($segments);
+		$page = ($segments[0] ?? null) === 'files' ? $this->getFilesPage($id) : $this->getPageById($id);
 		$sub  = array_shift($segments);
 
 		if ($sub === null) {
@@ -617,11 +619,12 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		if (!$published) $page->addStatus(Page::statusUnpublished);
 		if (!empty($data['hidden'])) $page->addStatus(Page::statusHidden);
 
-		// Required fields (template context) must be present
+		// Required fields (template context) must be present. Fields required only under a
+		// condition (requiredIf) are not checked here: the condition isn't evaluated by this API
 		foreach ($template->fieldgroup as $field) {
 			/** @var Field $field */
 			$ctx = $template->fieldgroup->getFieldContext($field) ?: $field;
-			if ($ctx->required && !in_array($this->fieldKind($field), self::noValueKinds, true)
+			if ($ctx->required && !$ctx->requiredIf && !in_array($this->fieldKind($field), self::noValueKinds, true)
 				&& !array_key_exists($field->name, $fields)) {
 				$this->errors[$field->name] = 'Required';
 			}
@@ -666,12 +669,30 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		if (!$page->editable()) throw new JsonApiException('Access denied', 403);
 
 		if (!count($data)) throw new JsonApiException('Empty request body', 400);
+		// Template change: needs page-template permission and the new template must be allowed
+		// under the parent (template family + addable). Fields the new template lacks lose
+		// their values when the page is saved, as in the admin.
+		$newTemplate = null;
 		if (isset($data['template']) && $data['template'] !== $page->template->name) {
-			throw new JsonApiException('The template of a page can not be changed', 400, ['template' => 'Read-only']);
+			$newTemplate = $this->wire()->templates->get($this->wire()->sanitizer->templateName((string) $data['template']));
+			if (!$newTemplate || ($newTemplate->flags & Template::flagSystem)) {
+				throw new JsonApiException('Unknown template', 400, ['template' => 'Unknown template']);
+			}
 		}
 		unset($data['template']);
+		// "position": place among the siblings (0 = first). Not "sort", which reads return and
+		// writes ignore, so a page read from the API can still be sent back unchanged
+		$position = null;
+		if (array_key_exists('position', $data)) {
+			if (!is_int($data['position']) || $data['position'] < 0) {
+				throw new JsonApiException('Invalid position', 400, ['position' => 'Expected the position among the siblings: 0, 1, 2…']);
+			}
+			$position = $data['position'];
+			unset($data['position']);
+		}
 		$this->checkKeys($data, ['name', 'parent', 'published', 'hidden', 'title', 'fields']);
 		$data = $this->withoutReadOnlyKeys($data);
+		if (!count($data) && $position === null && !$newTemplate) throw new JsonApiException('Empty request body', 400);
 
 		$sanitizer = $this->wire()->sanitizer;
 		$fields    = $this->bodyFields($data);
@@ -707,6 +728,24 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			(bool) $data['hidden'] ? $page->addStatus(Page::statusHidden) : $page->removeStatus(Page::statusHidden);
 		}
 
+		if ($newTemplate) {
+			$parent = $page->parent;
+			$family = (!count($parent->template->childTemplates) || in_array($newTemplate->id, $parent->template->childTemplates))
+				&& (!count($newTemplate->parentTemplates) || in_array($parent->template->id, $newTemplate->parentTemplates));
+			if (!$this->wire()->user->hasPermission('page-template', $page) || !$family || !$parent->addable($newTemplate)) {
+				throw new JsonApiException("Not allowed to change this page to '$newTemplate->name'", 403, ['template' => 'Not allowed here']);
+			}
+			$page->template = $newTemplate;
+		}
+
+		if ($position !== null) {
+			if (!$page->sortable()) throw new JsonApiException('Not allowed to sort this page', 403);
+			$sortfield = $page->parent->sortfield();
+			if ($sortfield !== 'sort') {
+				throw new JsonApiException("Pages here are sorted by '$sortfield', not manually", 409, ['position' => 'Not manually sorted']);
+			}
+		}
+
 		$this->throwIfErrors();
 
 		$database = $this->wire()->database;
@@ -716,6 +755,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			$this->applyFields($page, $deferred, true);
 			$this->throwIfErrors();
 			$this->wire()->pages->save($page, ['adjustName' => true]);
+			if ($position !== null) $this->movePageTo($page, $position);
 			$database->commit();
 		} catch (\Throwable $e) {
 			if ($database->inTransaction()) $database->rollBack();
@@ -723,6 +763,23 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		}
 
 		return $this->reloadPage($page);
+	}
+
+	/**
+	 * Put a page at a position among its siblings (0 = first) and renumber them 0, 1, 2…
+	 */
+	protected function movePageTo(Page $page, int $position): void {
+		$pages = $this->wire()->pages;
+		$ids = $pages->findIDs("parent_id=$page->parent_id, id!=$page->id, include=all, sort=sort, sort=id");
+		array_splice($ids, max(0, min(count($ids), $position)), 0, [$page->id]);
+		$query = $this->wire()->database->prepare('UPDATE pages SET sort=:sort WHERE id=:id');
+		foreach ($ids as $sort => $id) {
+			$query->bindValue(':sort', $sort, \PDO::PARAM_INT);
+			$query->bindValue(':id', (int) $id, \PDO::PARAM_INT);
+			$query->execute();
+		}
+		$pages->uncache($page);
+		$pages->sorted($page, false, count($ids));
 	}
 
 	/**
@@ -847,8 +904,25 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		if (!$field || !in_array($this->fieldKind($field), ['file', 'image'], true)) {
 			throw new JsonApiException("'$fieldName' is not a file or image field on this page", 404);
 		}
-		if (!$page->editable($field->name)) throw new JsonApiException('Access denied', 403);
+		$editable = $page instanceof RepeaterPage
+			? $page->getForPageRoot()->editable() && $this->fieldEditable($page, $field)
+			: $page->editable($field->name);
+		if (!$editable) throw new JsonApiException('Access denied', 403);
 		return $field;
+	}
+
+	/**
+	 * Page for the files routes: any page getPageById() returns, or a repeater item /
+	 * FieldsetPage whose owning page is not an admin page (edit access is checked per field)
+	 */
+	protected function getFilesPage(int $id): Page {
+		$page = $id > 0 ? $this->wire()->pages->get($id) : null;
+		if ($page instanceof RepeaterPage) {
+			$root = $page->getForPageRoot();
+			if (!$root || !$root->id || $this->isAdminPage($root)) throw new JsonApiException('Page not found', 404);
+			return $page;
+		}
+		return $this->getPageById($id);
 	}
 
 	/**
@@ -1143,7 +1217,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 				continue;
 			}
 			// Required in this template's context: can't be emptied (create checks presence too)
-			if ($field->required && ($value === null || $value === [] || (is_string($value) && trim($value) === ''))) {
+			if ($field->required && !$field->requiredIf && ($value === null || $value === [] || (is_string($value) && trim($value) === ''))) {
 				$this->errors[$errorKey] = 'Required';
 				continue;
 			}
@@ -1482,6 +1556,10 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	 * Page summary with status and the current user's access
 	 */
 	public function ___formatPage(Page $page): array {
+		// Who created and last changed the page: logged-in users only (names aren't public)
+		$loggedIn = $this->wire()->user->isLoggedin();
+		// A deleted user comes back as a NullPage: no author then
+		$userRef  = fn(?Page $u) => $u instanceof User && $u->id ? ['id' => $u->id, 'name' => $u->name] : null;
 		return [
 			'id'          => $page->id,
 			'name'        => $page->name,
@@ -1495,6 +1573,8 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			'created'     => date('c', $page->created),
 			'modified'    => date('c', $page->modified),
 			'publishedAt' => $page->published ? date('c', $page->published) : null,
+			'createdBy'   => $loggedIn ? $userRef($page->createdUser) : null,
+			'modifiedBy'  => $loggedIn ? $userRef($page->modifiedUser) : null,
 			'sort'        => (int) $page->sort,
 			'numChildren' => $page->numChildren(true),
 			'access'      => [

@@ -23,7 +23,7 @@ plus the Auth endpoints and any ApiRouter routes.
 | PATCH | `/api/pw/pages/{id}/` | Update a page. `PUT` is an alias; both are partial updates |
 | DELETE | `/api/pw/pages/{id}/` | Move to trash. `?permanent=1` deletes (no children allowed) |
 | GET | `/api/pw/pages/{id}/children/` | List children (same query as `pages/`) |
-| POST | `/api/pw/pages/{id}/files/{field}/` | Upload to a file/image field (multipart) |
+| POST | `/api/pw/pages/{id}/files/{field}/` | Upload to a file/image field (multipart). `{id}` may also be a repeater item or FieldsetPage `id` (from the value), checked against the page that owns it |
 | DELETE | `/api/pw/pages/{id}/files/{field}/{basename}/` | Delete one file |
 | GET | `/api/pw/templates/` `/templates/{name}/` | Template schema (login required) |
 | GET | `/api/pw/fields/` `/fields/{name}/` | Field schema (login required) |
@@ -144,11 +144,18 @@ the `X-CSRF-Token` header (see Auth).
 generated from the title when omitted and made unique. `published` defaults to whether the
 user may publish. Required fields (template context) must be present.
 
-**Update** `PATCH /pages/{id}/`: any of `name`, `parent` (move), `published`, `hidden`,
-`title`, `fields`. Only the given keys change. Field values go inside `fields`.
+**Update** `PATCH /pages/{id}/`: any of `name`, `parent` (move), `position`, `template`,
+`published`, `hidden`, `title`, `fields`. Only the given keys change. Field values go inside `fields`.
+`position` puts the page at that place among its siblings (0 = first; with `parent`, among
+the new parent's children) and renumbers them; it needs sort access (`page-sort`) and a
+parent whose children are sorted manually (409 otherwise). Drag-and-drop sorting sends
+`{ "position": 2 }` or `{ "parent": 1042, "position": 0 }`. A `template` other than the
+page's changes its template: it needs the `page-template` permission and a template allowed
+under the parent (template family and `addable()`), else 403; values of fields the new
+template doesn't have are deleted on save, as in the admin.
 
 A page read from the API can be sent back as it is: read-only keys (`id`, `path`, `parentId`,
-`locked`, `created`, `modified`, `publishedAt`, `sort`, `numChildren`, `access`) are ignored,
+`locked`, `created`, `modified`, `publishedAt`, `sort`, `numChildren`, `access`, `createdBy`, `modifiedBy`) are ignored,
 `template` must match, `parent` and page references accept the objects they were read as.
 Fields of read-only kinds (`comments`, `pageTable`) must be left out. Other keys are rejected.
 
@@ -164,6 +171,10 @@ everything and returns `422` with per-field messages:
 and an optional `description`. Field extensions, `maxFiles` and `maxFilesize` are enforced.
 Images are scaled down to the field's `maxWidth`/`maxHeight`. On single-file fields an upload
 replaces the existing file. Returns `201` with `{ field, value }`.
+
+Files inside a repeater item or a FieldsetPage: use the item's `id` (from the field value) as
+`{id}`; edit access is that of the page owning the item, plus field access. New repeater items
+need an `id` first: save the page with the new item, then upload.
 
 ## Languages
 
@@ -249,7 +260,8 @@ Everything comes from the field **in the template's context**: labels, descripti
 required, showIf, column width, visibility, and the per-kind settings. Writes and uploads are
 validated against the same context, so a per-template override (e.g. a logo that only accepts
 PNG on `home`) is what clients see and what Core enforces. A field required in the template
-context can't be emptied by an update (`422`, `"Required"`).
+context can't be emptied by an update (`422`, `"Required"`). Fields with a `requiredIf` condition
+are not enforced (the condition isn't evaluated by the API); clients check them.
 
 ### Building a form: `?schema=1`
 

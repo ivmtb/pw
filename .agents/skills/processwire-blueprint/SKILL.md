@@ -64,7 +64,7 @@ Copy the matching Blueprint file, then follow the part's skill:
 
 | Part | Copy from Blueprint | Also do |
 |---|---|---|
-| Field / template / role / permission | `PageActivityLog/migrations/fields/message.php` (Blueprint reuses the site's `summary`), `templates/blueprint_item.php`, `roles/blueprint-editor.php`, `permissions/blueprint-manage.php` | Name the file with the full name. Template access in `migrations/afterData.php`. Add a class constant for names used in code |
+| Field / template / permission | `PageActivityLog/migrations/fields/message.php` (Blueprint reuses the site's `summary`), `templates/blueprint_item.php`, `permissions/blueprint-manage.php` | Name the file with the full name. **No role files:** template access follows the permission in `migrations/afterData.php` (copy Blueprint's). Add a class constant for names used in code |
 | Endpoint | `api/items.get.php`, `api/_openapi.php` | Add `'ApiRouter'` to `requires`. Docblock right after `namespace`; responses in `_openapi.php` |
 | Ability | `abilities/find-items.php` | Nothing else: Abilities finds it while the module is installed |
 | Hook | `hooks/log-new-items.php` | Refresh modules. Keep the module `autoload => false` |

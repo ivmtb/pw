@@ -5,8 +5,8 @@ namespace ProcessWire;
 /**
  * Hook: framework/admin-app-links
  *
- * Adds Office and App (PWA) to the ProcessWire admin's user menu, above Profile, when their
- * URLs are set (module settings or OFFICE_URL / APP_URL in .env). They open in a new tab.
+ * Adds Office, App (PWA) and CMS to the ProcessWire admin's user menu, above Profile, when
+ * their URLs are set (module settings or OFFICE_URL / APP_URL / CMS_URL in .env). They open in a new tab.
  */
 
 return [
@@ -20,6 +20,9 @@ return [
 		}
 		if ($url = $framework->appUrl()) {
 			$links[] = ['url' => $url, 'title' => __('App'), 'target' => '_blank', 'icon' => 'mobile'];
+		}
+		if ($url = $framework->cmsUrl()) {
+			$links[] = ['url' => $url, 'title' => __('CMS'), 'target' => '_blank', 'icon' => 'globe'];
 		}
 		if ($links) $event->return = array_merge($links, $event->return);
 	},

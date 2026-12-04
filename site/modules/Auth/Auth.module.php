@@ -84,7 +84,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title'        => 'Auth',
-			'version'      => 206,
+			'version'      => 207,
 			'summary'      => 'Headless authentication: login endpoints plus CORS, API key, login and CSRF checks for all API modules.',
 			'autoload'     => true,
 			'singular'     => true,
@@ -97,6 +97,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		return [
 			'requireApiKey'  => 0,
 			'requireLogin'   => ['JsonApi'],
+			'publicPaths'    => '',
 			'corsOrigins'    => '',
 			'corsMethods'    => 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
 			'corsHeaders'    => 'Content-Type, Authorization, X-CSRF-Token',
@@ -182,7 +183,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 
 		$loggedIn = $this->wire()->user->isLoggedin();
 
-		if ($this->requiresLogin($api) && !$loggedIn) {
+		if ($this->requiresLogin($api) && !$loggedIn && !$this->isPublicRequest()) {
 			$this->json(['success' => false, 'message' => 'Not authenticated'], 401);
 			return false;
 		}
@@ -478,6 +479,60 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	public function requiresLogin(string $api): bool {
 		$apis = $this->get('requireLogin');
 		return is_array($apis) && in_array($api, $apis, true);
+	}
+
+	/**
+	 * Public paths: URL path prefixes exempt from "Require Login" (setting publicPaths)
+	 *
+	 * One prefix per line, relative to the site root, normalized to start and end with "/"
+	 * ("/api/cms/websites/"). Lines that are not a plain path are ignored.
+	 *
+	 * @return string[]
+	 */
+	public function publicPaths(): array {
+		$out = [];
+		foreach (preg_split('/\R/', (string) $this->get('publicPaths')) as $line) {
+			$line = trim($line);
+			if (!preg_match('#^/[a-zA-Z0-9/_.\-]*$#', $line) || str_contains($line, '..')) continue;
+			$out[] = rtrim($line, '/') . '/';
+		}
+		return array_values(array_unique($out));
+	}
+
+	/**
+	 * Whether a path (relative to the site root, e.g. "/api/cms/websites/acme/") is under a
+	 * public path, so "Require Login" does not apply to it
+	 *
+	 * Matches whole segments: "/api/cms/websites/" covers "/api/cms/websites/acme/pages/",
+	 * not "/api/cms/websites-old/". "Require API Key", CSRF and ProcessWire's page, template
+	 * and field access still apply on public paths.
+	 *
+	 * @param string $path
+	 */
+	public function isPublicPath(string $path): bool {
+		$path = '/' . trim(explode('?', $path, 2)[0], '/') . '/';
+		foreach ($this->publicPaths() as $prefix) {
+			if (str_starts_with($path, $prefix)) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the current request's path is under a public path
+	 *
+	 * Uses the raw request path and refuses any that could resolve elsewhere than it reads
+	 * (percent-encoding, "..", "//", backslashes), so such requests always need a login.
+	 */
+	protected function isPublicRequest(): bool {
+		if (!count($this->publicPaths())) return false;
+		$path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+		if ($path === '' || preg_match('#%|\.\.|//|\\\\#', $path)) return false;
+		$root = rtrim($this->wire()->config->urls->root, '/');
+		if ($root !== '') {
+			if (!str_starts_with($path, $root . '/')) return false;
+			$path = substr($path, strlen($root));
+		}
+		return $this->isPublicPath($path);
 	}
 
 	/**
@@ -999,6 +1054,15 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$f->description = __('APIs that return 401 unless the request belongs to a logged-in ProcessWire user. Unchecked APIs are public, and still limited by page and template access.');
 		foreach (self::apis as $name => $label) $f->addOption($name, $label);
 		$f->attr('value', is_array($data['requireLogin']) ? $data['requireLogin'] : []);
+		$wrap->add($f);
+
+		$f = $modules->get('InputfieldTextarea');
+		$f->attr('name', 'publicPaths');
+		$f->label       = __('Public paths');
+		$f->description = __('URL path prefixes that never require a login, even for the APIs checked above. One per line, relative to the site root; a prefix covers everything below it.');
+		$f->notes       = __('Example: /api/cms/websites/ (public website API of the Cms module). Require API Key, CSRF and page/template access still apply.');
+		$f->value       = (string) ($data['publicPaths'] ?? '');
+		$f->rows        = 3;
 		$wrap->add($f);
 
 		// ── CORS ───────────────────────────────────────────────────

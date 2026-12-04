@@ -71,6 +71,7 @@ export const userMenu = z.object({ groups: z.array(z.array(userMenuItemSchema)) 
 
 /**
  * The app switcher in the sidebar header. `app: "office"` is this app (shown as current);
+ * "cms" is the CMS app (Core's CMS_URL, only for users who may edit websites);
  * the others link to GET /api/framework/office/ → links[app] and are hidden when Core returns null.
  */
 const appsSchema = z.object({
@@ -79,7 +80,7 @@ const appsSchema = z.object({
       label: z.string(),
       description: z.string().optional(),
       icon,
-      app: z.enum(["office", "app", "admin"]),
+      app: z.enum(["office", "app", "cms", "admin"]),
     })
   ),
 })

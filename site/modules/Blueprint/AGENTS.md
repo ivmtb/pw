@@ -74,10 +74,17 @@ prefix. Step-by-step workflows, including exporting existing schema to files:
 |---|---|---|
 | `fields/{name}.php` | array for `$rm->setFieldData()`, `type` required | field `{name}`, e.g. `message` (PageActivityLog) |
 | `templates/blueprint_item.php` | array for `$rm->setTemplateData()` | template `blueprint_item` |
-| `roles/blueprint-editor.php` | array of permission names | role `blueprint-editor` |
 | `permissions/blueprint-manage.php` | title string, or `['title' => …]` | permission `blueprint-manage` |
 
 Rules:
+
+- **Modules define permissions, never roles.** Roles are the project's job titles, in
+  `site/RockMigrations/roles/` (`editor.php`, `sales.php`), which list the modules'
+  permissions. A module's template access follows its permission: `migrations/afterData.php`
+  gives every role with the permission access to the module's templates and takes edit/create
+  away from roles that lost it (see Blueprint's `afterData.php`). Exceptions are framework
+  roles with logic or app access attached (Cms `website-admin`/`website-editor`, `cms-user`,
+  Framework `office-user`, the `*-ai-agent` markers): a feature module doesn't add roles.
 
 - **Fields are generic and reused.** A field is a building block named for what it holds
   (`summary`, `message`, `email`, `phone`, `price`, `due_date`) and used by every template that
@@ -102,7 +109,7 @@ Rules:
 - **Renames:** rename the file and add `'renamedFrom' => 'old_name'` to it; the existing item
   is renamed on the next migration and keeps its data, ids and access.
 - **Reference by name** in migration files (`'summary'`), by class constant in PHP
-  code (`Blueprint::field_summary`, `Blueprint::template_item`, `Blueprint::role_editor`).
+  code (`Blueprint::field_summary`, `Blueprint::template_item`, `Blueprint::permission_manage`).
 - `RockMigrations/` (prefixed names) still works and can sit next to `migrations/`; use one of
   them per module.
 - **Circular references are fine** (`childTemplates` ↔ `parentTemplates`): all items are created
@@ -148,9 +155,8 @@ optional `type`, `priority`, `when`. See `site/modules/AutoloadHooks/AGENTS.md`.
 | Field | `summary` | the site's shared field, not defined here; description set per template (field context) |
 | Template | `blueprint_items` | container, children: `blueprint_item` |
 | Template | `blueprint_item` | `title`, `summary`, parent: `blueprint_items` |
-| Permission | `blueprint-manage` | |
-| Role | `blueprint-editor` | `page-view`, `page-edit`, `blueprint-manage` |
-| Access | both templates | `guest`: view. `blueprint-editor`: view, edit, create/add |
+| Permission | `blueprint-manage` | projects add it to their own roles; no role ships with the module |
+| Access | both templates | `guest`: view. Every role with `blueprint-manage`: view, edit, create/add (`afterData.php`) |
 | Endpoint | `GET /api/blueprint/items/` | `{items: [{id, title, summary, created}], total}` |
 | Setting | `itemsLimit` (default 20) | max items returned |
 | Hook | `blueprint/log-new-items` | after `Pages::added` for `blueprint_item`: line in the `blueprint` log |

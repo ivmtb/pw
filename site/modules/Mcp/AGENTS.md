@@ -7,10 +7,35 @@ that, use AgentTools' local stdio server, `php index.php --at-mcp`).
 
 Workflows (exposing a template, giving a user access, testing): `processwire-mcp` skill.
 
+## Servers
+
+The module runs **MCP servers** through one JSON-RPC handler (`Mcp::handleHttp($message,
+$server)`, `classes/Server.php`). A server has an id, a permission to connect, a title,
+instructions and the abilities that are its tools. A server lists **only its own tools**, so
+agents of one never reach another's:
+
+| Server | Endpoint | Connect with | Tools |
+|---|---|---|---|
+| `system` | `POST /api/mcp/` | `mcp-use` (role `office-ai-agent` for agents) | abilities with `'mcp'` and no `server`, content tools (never for `website*` templates) |
+| `cms:{site}` (Cms module) | `POST /api/cms/mcp/{site}/` | `cms-mcp-use` (role `cms-ai-agent`) | abilities with `'mcp' => ['server' => 'cms']`: one website's pages, items, menus |
+
+An ability joins a server with `'mcp' => ['server' => 'name', …]`; without `server` it is a
+system tool. Another module serves its own tools by building a `new \Mcp\Server(…)` and
+calling `handleHttp()` from its endpoint (see `site/modules/Cms/api/mcp/[site].post.php`).
+
+**Agent users:** give each agent its own user, never a person's, with a marker role
+(`office-ai-agent` or `cms-ai-agent`, which also grants the server's permission) plus the
+roles for what it may do. Every tool call is logged in the **`mcp`** log (Setup → Logs):
+user, server, tool, outcome and the page/item/menu it named.
+
+`ContentAbilities::savePage($template, $page, $input)` and `fieldInputSchemas($template)` are
+public so other servers write pages like the content tools do (typed values, files by URL).
+
 ## Endpoint
 
-`POST /api/mcp/`: MCP over Streamable HTTP, **stateless**, JSON responses only (no SSE, no
-sessions). One JSON-RPC 2.0 message per request.
+`POST /api/mcp/` (the system server; other servers answer the same way): MCP over Streamable
+HTTP, **stateless**, JSON responses only (no SSE, no sessions). One JSON-RPC 2.0 message per
+request.
 
 | Method | Result |
 |---|---|
@@ -124,6 +149,8 @@ A field with `maxFiles = 1` replaces its file.
 | `Mcp.module.php` | JSON-RPC, tool list, hook after `Abilities::discover` that adds content abilities |
 | `classes/ContentAbilities.php` | Content tool definitions, input schemas, file handling |
 | `classes/RemoteFile.php` | Safe downloads |
+| `classes/Server.php` | One MCP server: id, permission, title, instructions, which abilities |
+| `migrations/roles/office-ai-agent.php` | Marker role for agent users of the system server (`mcp-use`) |
 | `classes/TemplateTab.php` | Read-only MCP tab in the template editor |
 | `hooks/template-editor-tab.php` | `ProcessTemplate::buildEditForm`: adds the tab (AutoloadHooks) |
 | `api/index.post.php` | `POST /api/mcp/` (thin: calls `handleHttp()`) |

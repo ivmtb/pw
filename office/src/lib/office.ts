@@ -12,12 +12,16 @@ const officeSchema = z.object({
   logo: z.string().nullable(),
   /** The page whose fields make up the Settings screen, or null if the user may not edit it */
   settings: z.object({ pageId: z.number(), template: z.string() }).nullable(),
+  /** The project's accent color (#rrggbb), null for the default green (lib/accent.ts) */
+  theme: z.object({ accent: z.string().nullable() }).optional(),
   links: z.object({
     admin: z.string().nullable(),
     profile: z.string().nullable(),
     /** The PWA, null until Core's APP_URL is set */
     app: z.string().nullable(),
-  }),
+    /** The CMS app (Cms module), null until Core's CMS_URL is set or when the user can't use it */
+    cms: z.string().nullable().optional(),
+  }).loose(),
 })
 
 export type Office = z.infer<typeof officeSchema>

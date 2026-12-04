@@ -1,15 +1,26 @@
 # Framework
 
-Glue between Core and P3's front ends (Office, PWA). No schema of its own; installed by
+Glue between Core and P3's front ends (Office, PWA, CMS). Its only schema is who may use
+Office: permission `office-use`, role `office-user` (`migrations/`). Installed by
 `site/RockMigrations/afterData.php` so every environment has it.
 
 ## What it owns
 
 | Part | What |
 |---|---|
-| Settings | `officeUrl`, `appUrl` (Modules → Configure → Framework). Empty = `OFFICE_URL` / `APP_URL` from `.env` (preferred: they differ per environment and survive database copies) |
-| `api/office.get.php` | `GET /api/framework/office/`: Office shell data (site name, logo, settings page, `links.admin`, `links.profile`, `links.app`). Values are null when the user may not use them |
-| `hooks/admin-app-links.php` | Adds **Office** and **App** to the ProcessWire admin user menu (new tab), each only when its URL is set |
+| Settings | `officeUrl`, `appUrl`, `cmsUrl` (Modules → Configure → Framework). Empty = `OFFICE_URL` / `APP_URL` / `CMS_URL` from `.env` (preferred: they differ per environment and survive database copies) |
+| `api/office.get.php` | `GET /api/framework/office/`: Office and CMS shell data (site name, logo, `theme.accent` (home page `accent_color`), settings page, `links.admin`, `links.profile`, `links.app`, `links.office`, `links.cms`; the CMS app reads it too). Values are null when the user may not use them |
+| `hooks/admin-app-links.php` | Adds **Office**, **App** and **CMS** to the ProcessWire admin user menu (new tab), each only when its URL is set |
+
+## Using the apps
+
+A user may open Office only with `office-use` (role `office-user`), and the CMS only with
+`cms-use` (role `cms-user`, Cms module), whatever their other roles. Superusers always may.
+`GET /api/framework/office/` returns `access: { office, cms }` and hides the links to apps the
+user can't use; each app sends such users to its `/no-access` screen; the CMS's start
+endpoint (`/api/cms/me/websites/`) answers 403. To cut someone off an app, remove that role.
+People get `office-user`/`cms-user`; AI agent users never do (they have `*-ai-agent` roles).
+Data access is unchanged: roles and template access decide what anyone can read or change.
 
 ## PHP API
 
@@ -18,6 +29,7 @@ Glue between Core and P3's front ends (Office, PWA). No schema of its own; insta
 $framework = $modules->get('Framework');
 $framework->officeUrl();  // "https://office.example.com/" or null
 $framework->appUrl();     // "https://app.example.com/" or null
+$framework->cmsUrl();     // "https://cms.example.com/" or null (CMS app, Cms module)
 ```
 
 URLs always end with `/`.

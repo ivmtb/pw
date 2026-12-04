@@ -60,6 +60,8 @@ class ContentAbilities extends Wire {
 		foreach ($this->wire()->templates as $template) {
 			/** @var Template $template */
 			if ($template->flags & Template::flagSystem) continue;
+			// Website templates (Cms module) belong to the websites' own MCP servers, never here
+			if ($template->name === 'website' || str_starts_with($template->name, 'website_')) continue;
 			$ops = $template->get('mcp');
 			if (!is_array($ops) || !$ops) continue;
 			$ops = array_values(array_intersect(self::operations, $ops));
@@ -307,13 +309,9 @@ class ContentAbilities extends Wire {
 			'input' => $this->writeSchema($template, true, $parents),
 			'output' => ['type' => 'object'],
 			'execute' => function (array $input) use ($template) {
-				[$data, $files] = $this->splitInput($template, $input);
-				$data['template'] = $template->name;
-				$data['parent'] ??= $this->defaultParent($template);
-				$data['published'] ??= false;
-				$downloads = $this->downloadFiles($template, $files);
-				$page = $this->jsonApi()->createPage($data);
-				$page = $this->applyFiles($page, $files, $downloads);
+				$input['parent'] ??= $this->defaultParent($template);
+				$input['published'] ??= false;
+				$page = $this->savePage($template, null, $input);
 				return $this->shapePage($this->jsonApi()->getPageData($page, $this->outputFields($template)));
 			},
 		];
@@ -331,12 +329,7 @@ class ContentAbilities extends Wire {
 			'execute' => function (array $input) use ($template) {
 				$page = $this->pageOf($template, $input['id']);
 				unset($input['id']);
-				[$data, $files] = $this->splitInput($template, $input);
-				$downloads = $this->downloadFiles($template, $files);
-				if ($data) $page = $this->jsonApi()->updatePage($page, $data);
-				elseif (!$files) throw new AbilityException('Nothing to change', 'invalid_input', 422);
-				elseif (!$page->editable()) throw new AbilityException('Access denied', 'forbidden', 403);
-				$page = $this->applyFiles($page, $files, $downloads);
+				$page = $this->savePage($template, $page, $input);
 				return $this->shapePage($this->jsonApi()->getPageData($page, $this->outputFields($template)));
 			},
 		];
@@ -362,6 +355,55 @@ class ContentAbilities extends Wire {
 				return ['id' => (int) $input['id'], 'trashed' => true];
 			},
 		];
+	}
+
+	// ─────────────────────────────────────────────────────────────────
+	// Shared with other MCP servers (the Cms module's website tools)
+	// ─────────────────────────────────────────────────────────────────
+
+	/**
+	 * Create ($page null) or update a page of $template from tool input
+	 *
+	 * Input: field values by name in the content tools' format (files and images as
+	 * {add: [{url, description?}], remove: [basename]}, downloaded before anything is saved),
+	 * plus "parent", "published", "hidden", "name", "position". Reads and writes go through
+	 * JsonApi, so access, validation and the Cms rules apply.
+	 *
+	 * @throws AbilityException|\ProcessWire\JsonApiException
+	 */
+	public function savePage(Template $template, ?Page $page, array $input): Page {
+		[$data, $files] = $this->splitInput($template, $input);
+		$downloads = $this->downloadFiles($template, $files);
+		if ($page === null) {
+			$data['template'] = $template->name;
+			$page = $this->jsonApi()->createPage($data);
+		} elseif ($data) {
+			$page = $this->jsonApi()->updatePage($page, $data);
+		} elseif (!$files) {
+			throw new AbilityException('Nothing to change', 'invalid_input', 422);
+		} elseif (!$page->editable()) {
+			throw new AbilityException('Access denied', 'forbidden', 403);
+		}
+		return $this->applyFiles($page, $files, $downloads);
+	}
+
+	/**
+	 * Typed input schemas of the template's fields the current user may write (as in the
+	 * create/update tools), and which are required on create
+	 *
+	 * @return array{fields: array<string, array>, required: string[]}
+	 */
+	public function fieldInputSchemas(Template $template): array {
+		$fields = [];
+		$required = [];
+		foreach ($this->writableFields($template) as $field) {
+			$ctx = $template->fieldgroup->getFieldContext($field) ?: $field;
+			$schema = $this->mcp->fieldInputSchema($field, $ctx, 0);
+			if ($schema === null) continue;
+			$fields[$field->name] = $schema;
+			if ($ctx->required || $field->name === 'title') $required[] = $field->name;
+		}
+		return ['fields' => $fields, 'required' => $required];
 	}
 
 	// ─────────────────────────────────────────────────────────────────
@@ -563,7 +605,7 @@ class ContentAbilities extends Wire {
 		$fields = [];
 		$files = [];
 		foreach ($input as $key => $value) {
-			if (in_array($key, ['parent', 'published', 'name'], true)) { $data[$key] = $value; continue; }
+			if (in_array($key, ['parent', 'published', 'hidden', 'name', 'position'], true)) { $data[$key] = $value; continue; }
 			$field = $template->fieldgroup->getField($key);
 			if ($field && in_array($this->jsonApi()->fieldKind($field), ['file', 'image'], true)) {
 				$files[$key] = $value;

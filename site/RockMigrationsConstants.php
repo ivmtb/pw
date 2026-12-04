@@ -7,6 +7,7 @@ namespace ProcessWire;
 
 class RockMigrationsConstants
 {
+  const field_accent_color = 'accent_color';
   const field_logo = 'logo';
   const field_summary = 'summary';
   const template_basic_page = 'basic-page';

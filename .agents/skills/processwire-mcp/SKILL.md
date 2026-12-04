@@ -1,6 +1,6 @@
 ---
 name: processwire-mcp
-description: Workflows for the Mcp module (site/modules/Mcp), the MCP server at /api/mcp/ that lets site users (editors, clients) read and write content from Claude, ChatGPT or other MCP clients with their personal API key. Use when exposing a content type (template) to MCP, choosing which operations and fields clients get, giving a user or role MCP access, connecting a client, adding a custom MCP tool, supporting a custom fieldtype in content tools, or when an MCP client can't connect, doesn't see a tool, or a tool call fails.
+description: Workflows for the Mcp module (site/modules/Mcp), the MCP server at /api/mcp/ that lets site users (editors, clients) read and write content from Claude, ChatGPT or other MCP clients with their personal API key. Also covers the module's servers (system /api/mcp/ and other modules' servers such as the Cms websites' /api/cms/mcp/{site}/) and AI agent users (office-ai-agent, the mcp log). Use when exposing a content type (template) to MCP, choosing which operations and fields clients get, giving a user or role MCP access, connecting a client, adding a custom MCP tool, supporting a custom fieldtype in content tools, or when an MCP client can't connect, doesn't see a tool, or a tool call fails.
 ---
 
 # ProcessWire MCP workflows
@@ -17,6 +17,18 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
 
 The MCP server is for the **people who use the finished site**: content only. Never expose
 schema, code or settings through it. For developer tooling, use AgentTools (`--at-mcp`).
+
+## 0. Servers and agent users
+
+The Mcp module serves several MCP servers through one handler; each lists only its own tools:
+the **system** server (`/api/mcp/`, `mcp-use`) for the application, and the Cms module's
+**website** servers (`/api/cms/mcp/{site}/`, `cms-mcp-use`, see the `processwire-cms` skill).
+An ability joins a non-system server with `'mcp' => ['server' => 'cms', 'name' => '…']`.
+
+For an AI agent (not a person): create a dedicated user, give it the marker role
+`office-ai-agent` (grants `mcp-use`) plus the project roles for what it may do, and generate
+its API key. Never give a person's user an agent role. Its calls are in the `mcp` log
+(Setup → Logs → mcp: server, tool, outcome, target).
 
 ## 1. Expose a content type
 

@@ -186,7 +186,8 @@ $rm->setTemplateAccess('articles', 'editor', 'view, edit, add');
   and with the role after changing it (workflow 8).
 - `superuser` and `guest` exist already. Don't create files for them.
 - Name permissions and roles with hyphens, like ProcessWire's own (`page-edit`), in
-  `site/RockMigrations/` and in a module's `migrations/` (`blueprint-editor`). A permission file
+  `site/RockMigrations/` and in a module's `migrations/` (`blueprint-manage`). Roles belong to
+  the project (`site/RockMigrations/roles/`); modules ship permissions only. A permission file
   in `migrations/` may return `['title' => …, 'renamedFrom' => 'old-name']`.
 
 ## 4. Move existing schema into files

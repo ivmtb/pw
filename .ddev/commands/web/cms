@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+## Description: Run npm scripts for the CMS app (cms/) in the web container
+## Usage: cms [build|lint|typecheck|install|shadcn args...|npm args...]
+## Example: "ddev cms build", "ddev cms shadcn add tabs", "ddev cms npm i zustand"
+## The dev server is not started here: it runs as a DDEV daemon on https://cms.<project>.ddev.site
+## (see .ddev/config.cms.yaml). Logs: "ddev logs -s web". Restart: "ddev restart".
+
+cd /var/www/html/cms || exit 1
+[ -d node_modules ] || npm ci
+
+case "${1:-}" in
+  ""|dev)
+    echo "The CMS dev server starts with 'ddev start': https://cms.${DDEV_SITENAME}.${DDEV_TLD}"
+    echo "Logs: ddev logs -s web   Restart: ddev restart"
+    echo "Commands: ddev cms [build|lint|typecheck|install|shadcn ...|npm ...]"
+    ;;
+  install) exec npm ci ;;
+  shadcn) shift; exec npx shadcn@latest "$@" ;;
+  npm) shift; exec npm "$@" ;;
+  *) exec npm run "$@" ;;
+esac

@@ -50,6 +50,7 @@ in `migrations/afterData.php`.
 ## Example included
 
 - **Templates:** `blueprint_items` (container) and `blueprint_item` (`title`, `summary`)
-- **Role and permission:** `blueprint-editor`, which has `blueprint-manage`
+- **Permission:** `blueprint-manage`. The module ships no role: add the permission to your own
+  roles (e.g. `site/RockMigrations/roles/editor.php`) and those roles get access to the items
 - **Endpoint:** `GET /api/blueprint/items/`, which lists items; the "Items limit" setting caps the count
 - **Hook:** `hooks/log-new-items.php` writes a line to the `blueprint` log when an item is added

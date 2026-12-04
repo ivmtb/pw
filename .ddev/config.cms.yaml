@@ -1,0 +1,11 @@
+# CMS app dev server (cms/, Vite) inside the web container.
+# Starts with `ddev start` and is reachable at https://cms.pw.ddev.site
+# (routed to port 5174 by .ddev/traefik/config/pw-cms.yaml).
+# Logs: `ddev logs -s web`. Restart after changing vite.config.ts: `ddev restart`.
+additional_hostnames:
+  - cms.pw
+
+web_extra_daemons:
+  - name: cms
+    command: "bash -c '[ -d node_modules ] || npm ci; exec npm run dev'"
+    directory: /var/www/html/cms

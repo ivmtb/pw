@@ -568,7 +568,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				$tag = $handler['module'] ?? 'Site';
 				$tags[$tag] = ['name' => $tag];
 				$op = $this->metaForMethod($meta[$handler['source']][$this->relativePath($route, $handler)] ?? [], $method);
-				$paths[$url][strtolower($method)] = $this->openApiOperation($op, $handler, $tag, strtolower($method));
+				$paths[$url][strtolower($method)] = $this->openApiOperation($op, $handler, $tag, strtolower($method), substr($url, strlen(rtrim($config->urls->root, '/'))));
 			}
 		}
 
@@ -666,7 +666,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	/**
 	 * One OpenAPI operation from shorthand metadata, falling back to the file's docblock
 	 */
-	protected function openApiOperation(array $op, array $handler, string $tag, string $method): array {
+	protected function openApiOperation(array $op, array $handler, string $tag, string $method, string $path = ''): array {
 		/** @var Auth $auth */
 		$auth  = $this->wire()->modules->get('Auth');
 		$error = ['content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Error']]]];
@@ -700,7 +700,9 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 		}
 		if (!$responses) $responses['200'] = ['description' => 'Success'];
 		$responses += ['404' => ['description' => 'Not found'] + $error, '500' => ['description' => 'Server error'] + $error];
-		if (!empty($op['auth']) || $auth->requiresLogin('ApiRouter') || $auth->requiresApiKey()) {
+		// Auth's public paths are exempt from Require Login
+		$public = $path !== '' && $auth->isPublicPath($path);
+		if (!empty($op['auth']) || ($auth->requiresLogin('ApiRouter') && !$public) || $auth->requiresApiKey()) {
 			$responses += ['401' => ['description' => 'Not authenticated'] + $error];
 		}
 		if (!in_array($method, ['get', 'head', 'options'], true)) {
@@ -711,7 +713,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 		$operation['responses'] = $responses;
 
 		// Security follows Auth's settings; "auth" => true marks endpoints that require login themselves
-		$operation['security'] = $auth->getOpenApiSecurity('ApiRouter', $method, !empty($op['auth']) ? true : null);
+		$operation['security'] = $auth->getOpenApiSecurity('ApiRouter', $method, !empty($op['auth']) ? true : ($public ? false : null));
 
 		if (!empty($op['operation']) && is_array($op['operation'])) {
 			$operation = array_replace_recursive($operation, $op['operation']);

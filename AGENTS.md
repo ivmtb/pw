@@ -8,34 +8,34 @@ This file orients AI agents working on ProcessWire-based projects.
 > CRMs and ERPs. Design modules, schema and endpoints with that in mind: data-heavy back-office
 > apps with users, roles and records, not content websites.
 >
-> P3 has three parts:
+> P3 has three parts, plus an optional CMS:
 >
 > | Part | Folder | Subdomain | What it is |
 > |---|---|---|---|
 > | **Core** | repo root (ProcessWire: `site/`, `wire/`) | `core.example.com` (or `crm.`, `erp.`… per project) | Headless ProcessWire: schema, business logic in modules, abilities, REST API, MCP server |
 > | **Office** | `office/` | `office.example.com` | Custom admin dashboard (React + Vite) for managing the business |
 > | **PWA** | `pwa/` | `app.example.com` | Mobile-optimized progressive web app (React + Vite) for employees or the end product's everyday users, with a simplified UI and a reduced feature set |
+> | **CMS** | `cms/` | `cms.example.com` | Optional. Headless CMS app (React + Vite) for editing the websites of the `Cms` module: pages, collections and menus, with a website switcher. Its screens and forms come from the websites' schema |
 >
-> Core must serve both front ends: keep logic in Core (modules, abilities), expose it through
+> Core must serve every front end: keep logic in Core (modules, abilities), expose it through
 > the API, and control who sees what with roles and permissions, not in the front ends.
 >
-> Office and PWA call Core cross-origin with session cookies. Their origins must be in the Auth
+> Office, PWA and CMS call Core cross-origin with session cookies. Their origins must be in the Auth
 > module's `corsOrigins` with `corsCredentials` on, and production must use HTTPS
 > (`SameSite=None` cookies). See `site/modules/Auth/AGENTS.md`.
 >
-> Front-end UI in Office and PWA is built in this order, with these skills
-> (in `.agents/skills/`):
+> Front-end UI in Office, PWA and CMS is built in this order (skills in `.agents/skills/`):
 >
-> 1. **Visual direction (`frontend-design` skill):** decided once, not per screen. Palette,
->    typefaces, radius and density go into `DESIGN.md` at the repo root, shared by Office and
->    PWA. Change it only when asked to rework the design.
+> 1. **Visual direction (`DESIGN.md`):** decided once for every P3 app, not per screen or per
+>    project: palette, typefaces, radius, density and layout. A project changes only its accent
+>    color (home page `accent_color`). Change `DESIGN.md` only when asked to rework the design.
 > 2. **Theme and components (`shadcn` skill):** `DESIGN.md` becomes the shadcn theme (preset
 >    and CSS variables). Every screen is composed from shadcn components with semantic tokens;
 >    don't restyle screens individually or invent a new look per feature.
 > 3. **Platform details (`modern-web-guidance` skill):** for HTML/CSS/browser APIs the
 >    components don't cover (forms, accessibility, PWA, performance).
 >
-> Office and PWA share one front-end stack. Don't add libraries that overlap it:
+> Office, PWA and CMS share one front-end stack. Don't add libraries that overlap it:
 >
 > - React + Vite + TypeScript
 > - TanStack Router (file-based routes), TanStack Query (server data), TanStack Table v9 (data grids)
@@ -54,6 +54,13 @@ This file orients AI agents working on ProcessWire-based projects.
 >
 > Office: see `office/AGENTS.md` and the `office-app` skill (`.agents/skills/office-app/`).
 > Node runs in DDEV (`ddev office …`).
+>
+> The CMS app is the opposite of Office: its page trees, collection lists and forms are built
+> from the websites' schema (`website_*` templates), through JsonApi and `/api/cms/`. It uses the
+> same stack and conventions as Office, with one component per ProcessWire field kind
+> (`cms/src/components/fields/`). See `cms/AGENTS.md`, `site/modules/Cms/AGENTS.md` and the
+> `cms-app` (front end) and `processwire-cms` (Core module, websites, public API) skills
+> (`.agents/skills/`). Node runs in DDEV (`ddev cms …`).
 >
 > Front-end conventions (every project built on P3, Office and PWA alike):
 >
@@ -76,7 +83,7 @@ This file orients AI agents working on ProcessWire-based projects.
 > There is no front end and no HTML output: every consumer reads and writes content through
 > the REST API (see [Headless architecture](#headless-architecture)). Do not create template
 > files, markup, CSS or JavaScript for the site, and do not write code that renders pages.
-> Front-end code belongs only in `office/` and `pwa/`. The exceptions are PDF templates for
+> Front-end code belongs only in `office/`, `pwa/` and `cms/`. The exceptions are PDF templates for
 > the `Pdf` module (its `templates/`, `site/pdf/`, or a module's own folder; `processwire-pdf` skill)
 > and email templates for the `Mailer` module (its `templates/`, `site/mail/`, or a module's own
 > folder; `processwire-mailer` skill). Email is sent with `Mailer`, which delivers through the
@@ -386,12 +393,12 @@ each documented in its own `AGENTS.md`:
 
 | Module      | Role | Docs |
 |-------------|------|------|
-| **Auth**    | All authentication: session login/logout (`/api/auth/*`), CSRF, CORS, API keys (`Authorization: Bearer`) and per-API login requirements. The other two call `Auth::authorizeApiRequest()` and have no auth settings of their own | `site/modules/Auth/AGENTS.md` |
+| **Auth**    | All authentication: session login/logout (`/api/auth/*`), CSRF, CORS, API keys (`Authorization: Bearer`) and per-API login requirements (with public path prefixes exempt from them). The other two call `Auth::authorizeApiRequest()` and have no auth settings of their own | `site/modules/Auth/AGENTS.md` |
 | **JsonApi** | Pages CRUD with every core field type (repeaters, files, images…), uploads, and template/field schema, at `/api/pw/` (`GET /api/pw/` lists all endpoints) | `site/modules/JsonApi/AGENTS.md` |
 | **ApiRouter** | Custom endpoints as PHP files: `site/api/…` → `/api/…` and `site/modules/{Module}/api/…` → `/api/{module-name}/…` (site wins on conflicts). `name.get.php` per method, `[id].php` for parameters. Discovered on Modules → Refresh. Input is validated with the **Validation** module | `site/modules/ApiRouter/AGENTS.md`, `processwire-validation` skill |
 | **OpenApi** | One OpenAPI 3.1 spec for all of the above at `/api/openapi/` (typed schema per template), interactive docs (Scalar) at `/api/openapi/ui/`. Modules contribute with a `getOpenApi()` method | `site/modules/OpenApi/AGENTS.md` |
 | **Abilities** | Registry of abilities: named actions with a JSON Schema input, a permission and a handler, one file each in `site/abilities/` or `site/modules/{Module}/abilities/`. Run from PHP (`$abilities->run()`), REST (`/api/abilities/…`) and MCP | `site/modules/Abilities/AGENTS.md` |
-| **Mcp** | MCP server at `/api/mcp/` for site users (Claude, ChatGPT, …) with their personal API key. Tools: abilities with `'mcp' => true`, plus typed content tools (`find_article`, `create_article`, …) for templates with an `'mcp'` setting in their migration file | `site/modules/Mcp/AGENTS.md` |
+| **Mcp** | MCP servers for site users and AI agents (Claude, ChatGPT, …) with a personal API key: the system server at `/api/mcp/` (`mcp-use`, agent role `office-ai-agent`) and other modules' servers through the same handler (Cms: one per website at `/api/cms/mcp/{site}/`, `cms-mcp-use`, `cms-ai-agent`); each lists only its own tools; calls are logged in `mcp`. Tools: abilities with `'mcp' => true`, plus typed content tools (`find_article`, `create_article`, …) for templates with an `'mcp'` setting in their migration file | `site/modules/Mcp/AGENTS.md` |
 | **MigrationHelper** | Config migrations in a module's `migrations/` folder (same format as RockMigrations config migrations) with names that are not prefixed: `migrations/fields/invoice_number.php` → field `invoice_number`. Runs inside RockMigrations' run; shared definitions are created once (owner: a `RockMigrations/` file, else the module that created the item, else the first module alphabetically); `'renamedFrom'` renames existing items | `site/modules/MigrationHelper/AGENTS.md`, `processwire-migrations` skill |
 | **AutoloadHooks** | Hooks as files, one per file returning `['hook' => 'Pages::saved', 'handler' => fn]`, in `site/hooks/` or `site/modules/{Module}/hooks/` (module needn't be autoload). Discovered on Modules → Refresh and cached; files load when their hook fires. Use instead of `site/init.php`/`ready.php` | `site/modules/AutoloadHooks/AGENTS.md` |
 
@@ -432,6 +439,14 @@ The schema (fields, templates, roles, permissions, template access) is managed b
 on each environment with `php site/modules/RockMigrations/migrate.php`. Don't create or change
 schema in the admin or with one-off scripts. Page content is not migrated.
 
+**Exception: website content templates.** With the `Cms` module, every `website_*` template
+that the module does not reserve (page and item types) is made in the ProcessWire admin per
+project, with any fields; it moves between environments with ProcessWire's export/import.
+Never write migration files for these templates, and never rename or "fix" them. The reserved
+ones (`website`, `website_pages`, `website_collection`, `website_menu`, `website_menu_item`) and
+the module's fields and roles are migrations as usual. See `site/modules/Cms/AGENTS.md` and the
+`processwire-cms` skill.
+
 | Location | Names | Use for |
 |---|---|---|
 | `site/RockMigrations/{fields,templates,roles,permissions}/{name}.php` | as the file name (`body`) | Site-wide schema |
@@ -449,6 +464,12 @@ Workflows (add, change, export existing, rename/delete, deploy, debug): the
 New modules copy the structure of **`site/modules/Blueprint/`**. It has working examples of
 every file type, and its `AGENTS.md` lists the rules: file formats, naming, constants, hook
 files, additive changes, endpoint conventions.
+
+**Modules define permissions, not roles.** Roles are the project's job titles in
+`site/RockMigrations/roles/` (`editor`, `sales`), listing the modules' permissions; a module's
+template access follows its permission (its `afterData.php` grants it to every role with the
+permission, as Blueprint's does). The few framework roles (`website-admin`/`website-editor`,
+`office-user`/`cms-user`, `office-ai-agent`/`cms-ai-agent`) carry logic or app access.
 
 **Framework** (`site/modules/Framework/`) connects Core with Office and the PWA: their URLs
 (`OFFICE_URL`, `APP_URL` in `.env`), Office's shell endpoint `GET /api/framework/office/`
@@ -476,6 +497,7 @@ project built on P3):
 | Feature module | Role | Docs |
 |---|---|---|
 | **PageActivityLog** | Activity log for any page (order, customer, invoice): user notes and messages added by code, on demand only (no change tracking). Entries are hidden child pages (`activity_entry`) with author and date, never edited, deleted only by superusers (`DELETE /api/page-activity-log/{id}/{entry}/`); JsonApi doesn't expose them. `$page->addActivity('Invoice 2026-00042 sent')`, `$page->activities()`; `GET`/`POST /api/page-activity-log/{id}/` with permissions `activity-log-view` / `activity-log-add` plus view access to the page | `site/modules/PageActivityLog/AGENTS.md`, `API.md`, `processwire-page-activity-log` skill; Office `<ActivityDrawer pageId />` |
+| **Cms** | Optional multisite headless CMS. Websites are `website` pages at the root with `pages` (page tree, `home` = `/`), collections (`website_collection`: item template, list columns, sort) and menus (`website_menu` → nested `website_menu_item`). Page and item templates are `website_*` templates made in the admin (not migrated). Users: `website-admin` / `website-editor` + `websites` field; hooks narrow access to their websites and enforce the structure. Public read API `/api/cms/websites/{site}/…` (pages by `?path=`, collection items with filters, menus) for website front ends; `/api/cms/me/websites/` for the CMS app (`cms/`), which otherwise uses JsonApi | `site/modules/Cms/AGENTS.md`, `processwire-cms` skill; CMS app `cms-app` skill |
 
 ## Deployment
 

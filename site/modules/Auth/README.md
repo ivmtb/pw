@@ -63,6 +63,7 @@ new one instead.
 | Setting | Description | Default |
 |---|---|---|
 | **Require Login** | Checkboxes, one per API module. Checked APIs return `401` unless the request belongs to a logged-in ProcessWire user. Unchecked APIs are public, and still limited by page and template access. | JsonApi checked, ApiRouter unchecked |
+| **Public paths** | URL paths that never need a login, even for the APIs checked above. One per line, relative to the site root (e.g. `/api/cms/websites/`); each covers everything below it. Require API Key and page/template access still apply. The Cms module adds its public website API here when installed. | *(none)* |
 
 | Require API Key | Require Login (for that API) | Who can access |
 |---|---|---|

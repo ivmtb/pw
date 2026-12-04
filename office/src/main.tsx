@@ -7,6 +7,7 @@ import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { applyCachedAccent } from "@/lib/accent"
 import { ApiError } from "@/lib/api"
 import { meQueryOptions } from "@/lib/auth"
 import { routeTree } from "./routeTree.gen"
@@ -51,6 +52,9 @@ declare module "@tanstack/react-router" {
     title?: string
   }
 }
+
+// The project accent color from the last visit, before anything renders (lib/accent.ts)
+applyCachedAccent()
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

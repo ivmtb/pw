@@ -1,0 +1,11 @@
+{
+  "groups": [
+    [
+      { "type": "website-settings", "label": "Website settings", "icon": "settings" },
+      { "type": "theme" }
+    ],
+    [
+      { "type": "logout", "label": "Log out", "icon": "logout" }
+    ]
+  ]
+}

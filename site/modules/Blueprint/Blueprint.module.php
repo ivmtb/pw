@@ -10,7 +10,7 @@ namespace ProcessWire;
  *
  *   Blueprint.module.php         module class (this file)
  *   Blueprint.config.php         module settings (BlueprintConfig)
- *   migrations/                  schema: fields, templates, roles, permissions (+ hook files),
+ *   migrations/                  schema: fields, templates, permissions (+ hook files),
  *                                one file per item, file name = name (MigrationHelper)
  *   api/                         ApiRouter endpoints → /api/blueprint/…
  *   abilities/                   abilities → blueprint/… (Abilities module)
@@ -35,7 +35,6 @@ class Blueprint extends WireData implements Module, ConfigurableModule {
 	const template_item = 'blueprint_item';
 	const template_items = 'blueprint_items';
 	const permission_manage = 'blueprint-manage';
-	const role_editor = 'blueprint-editor';
 
 	public static function getModuleInfo(): array {
 		return [

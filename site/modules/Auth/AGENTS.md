@@ -196,6 +196,7 @@ All configured at **Admin → Modules → Auth**.
 |------------------|-------------------|------------------------------------------|------------------------------------------------------|
 | Require API Key  | `requireApiKey`   | `0`                                      | Reject requests without valid Bearer token           |
 | Require Login    | `requireLogin`    | `['JsonApi']`                            | APIs that require a logged-in user (checkboxes: JsonApi, ApiRouter) |
+| Public paths     | `publicPaths`     | *(empty)*                                | URL path prefixes exempt from Require Login, one per line, relative to the site root (`/api/cms/websites/`). Whole segments; requests with `%`, `..`, `//` or `\` in the path never match. API key, CSRF and page/template access still apply. `isPublicPath($path)`, `publicPaths()` |
 | Allowed Origins  | `corsOrigins`     | *(empty)*                                | Newline-separated origins; `*` allows all            |
 | Allowed Methods  | `corsMethods`     | `GET, POST, PATCH, PUT, DELETE, OPTIONS`             | CORS allowed methods                                 |
 | Allowed Headers  | `corsHeaders`     | `Content-Type, Authorization, X-CSRF-Token` | CORS allowed headers                             |

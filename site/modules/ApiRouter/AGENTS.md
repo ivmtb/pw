@@ -63,7 +63,7 @@ client's file name or MIME type.
 
 ## Request lifecycle
 
-1. `Auth::authorizeApiRequest('ApiRouter')`: CORS, preflight, API key, login (if required),
+1. `Auth::authorizeApiRequest('ApiRouter')`: CORS, preflight, API key, login (if required and the path is not one of Auth's public paths),
    CSRF on writes with a session. Runs before matching, so routes can't be probed.
 2. Route and handler matched (`404` / `405`).
 3. Body read: JSON into `$body`, multipart POST uploads into `$files`; urlencoded → `415` (see above).

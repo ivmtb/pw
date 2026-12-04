@@ -119,6 +119,38 @@
     --sidebar-ring: oklch(0.725 0.123 170.4);
 }
 
+/*
+ * Project accent color. Core serves it (home page "accent_color" → GET /api/framework/office/
+ * → theme.accent); the app sets it as --brand on <html> (lib/accent.ts). Every accent token
+ * derives from it: the color itself in light mode, a lighter version of it on the ink sidebar
+ * and in dark mode, and readable text on top. Without --brand, or in browsers without
+ * relative colors, the ledger green values above stay. See "Accent color" in DESIGN.md.
+ */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --brand-base: var(--brand, oklch(0.473 0.087 173.2));
+    /* For dark backgrounds: at least as light as the default's light variant */
+    --brand-light: oklch(from var(--brand-base) max(l, 0.725) min(calc(c * 1.41), 0.2) h);
+    --primary: var(--brand-base);
+    /* White-ish text on dark accents, ink on light ones */
+    --primary-foreground: oklch(from var(--brand-base) calc(0.188 + clamp(0, (0.62 - l) * 1000, 1) * 0.797) 0.01 h);
+    --accent: oklch(from var(--brand-base) 0.951 min(c, 0.014) h);
+    --accent-foreground: oklch(from var(--brand-base) 0.318 min(c, 0.053) h);
+    --ring: var(--brand-base);
+    --chart-1: var(--brand-base);
+    --sidebar-primary: var(--brand-light);
+    --sidebar-ring: var(--brand-light);
+  }
+
+  .dark {
+    --primary: var(--brand-light);
+    --primary-foreground: oklch(0.188 0.028 264.8);
+    --accent: oklch(from var(--brand-base) 0.3 min(c, 0.05) h);
+    --ring: var(--brand-light);
+    --chart-1: var(--brand-light);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

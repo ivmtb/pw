@@ -251,6 +251,8 @@ class JsonApiOpenApi extends Wire {
 				'path' => ['type' => 'string'], 'template' => ['type' => 'string'], 'parentId' => ['type' => 'integer'],
 				'published' => ['type' => 'boolean'], 'hidden' => ['type' => 'boolean'], 'locked' => ['type' => 'boolean'],
 				'created' => $date, 'modified' => $date, 'publishedAt' => ['type' => ['string', 'null'], 'format' => 'date-time'],
+				'createdBy' => ['type' => ['object', 'null'], 'description' => 'Logged-in requests only', 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]],
+				'modifiedBy' => ['type' => ['object', 'null'], 'description' => 'Logged-in requests only', 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]],
 				'sort' => ['type' => 'integer'], 'numChildren' => ['type' => 'integer'],
 				'access' => ['type' => 'object', 'required' => ['edit', 'publish', 'delete', 'move', 'addChildren'], 'properties' => [
 					'edit' => ['type' => 'boolean'], 'publish' => ['type' => 'boolean'], 'delete' => ['type' => 'boolean'],
@@ -327,7 +329,10 @@ class JsonApiOpenApi extends Wire {
 		];
 		$this->schemas['PageUpdate'] = [
 			'type' => 'object', 'description' => 'Only the given keys change. Read-only keys from a read response are ignored',
-			'properties' => $writeCommon,
+			'properties' => $writeCommon + [
+				'template' => ['type' => 'string', 'description' => 'Change the template: needs page-template permission and a template allowed under the parent. Values of fields the new template lacks are deleted'],
+				'position' => ['type' => 'integer', 'minimum' => 0, 'description' => 'Place among the siblings (0 = first); with parent, among the new parent\'s children. Needs page-sort and manually sorted children'],
+			],
 		];
 
 		$str = ['type' => 'string']; $nstr = ['type' => ['string', 'null']];

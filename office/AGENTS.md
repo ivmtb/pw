@@ -65,6 +65,7 @@ office/
 │   │   │                     templateSchemaQueryOptions(), pwKeys
 │   │   ├── office.ts         GET /api/framework/office/ (site name, logo, settings page, admin/PWA links)
 │   │   ├── icons.ts          icons data files may name (Tabler names → components)
+│   │   ├── accent.ts         project accent color (Core's theme.accent → --brand, DESIGN.md)
 │   │   └── format.ts         dates
 │   └── hooks/
 ├── .env.example              VITE_API_URL, OFFICE_CORE_URL
@@ -251,6 +252,12 @@ const save = useFormMutation({
   mark. Mirror Core's limits; Core validates again.
 - Add a part to custom-form only when a second form needs it; keep it generic.
 
+## Who can open the app
+
+Only users with `office-use` (role `office-user`), whatever else they may do; superusers always.
+`routes/_app.tsx` sends others to `routes/no-access.tsx` (links to the apps they can use, Log
+out). Core decides the rest (see `site/modules/Framework/AGENTS.md` → Using the apps).
+
 ## Rules
 
 - Compose screens from shadcn components with semantic tokens (`bg-primary`,
@@ -262,8 +269,9 @@ const save = useFormMutation({
   `stripSearchParams(defaults)`; tables are server-side (`manualSorting`, JsonApi `sort`/`start`/`limit`).
 - Every route under `_app/` sets `staticData: { title }` for the breadcrumb. Sidebar entries
   live in `src/data/sidebar.json`, user menu entries in `src/data/user-menu.json`.
-- The sidebar header is an app switcher (`src/data/apps.json`): Office, the PWA and the
-  System panel. Each entry shows only when Core returns its link.
+- The sidebar header is an app switcher (`src/data/apps.json`): Office, the PWA, the CMS
+  (Core's `CMS_URL`, users with a CMS role) and the System panel. Each entry shows only when
+  Core returns its link.
 - Links to the ProcessWire admin and the PWA come from Core (`GET /api/framework/office/` → `links`;
   the PWA's from the Framework module, `APP_URL` in .env), never hard-coded.
 - Copy follows DESIGN.md → Writing: sentence case, buttons say the action, toasts repeat it.

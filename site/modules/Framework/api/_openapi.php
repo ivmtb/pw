@@ -16,7 +16,9 @@ return [
 					'siteName' => 'string',
 					'logo' => 'string', // absolute URL or null
 					'settings' => 'object', // {pageId: integer, template: string} or null
-					'links' => 'object', // {admin: string|null, profile: string|null, app: string|null}
+					'theme' => 'object', // {accent: string|null}: the project's accent color (#rrggbb), null = default
+					'access' => 'object', // {office: boolean, cms: boolean}: apps the user may use (office-use, cms-use)
+					'links' => 'object', // {admin, profile, app, office, cms}: string|null each
 				],
 			],
 		],

@@ -5,11 +5,11 @@ namespace ProcessWire;
 /**
  * Framework
  *
- * Glue between Core and P3's front ends (Office, PWA): where they live and the shell data
- * Office needs. Not a feature module: no schema of its own.
+ * Glue between Core and P3's front ends (Office, PWA, CMS): where they live, the shell data
+ * the apps need, and who may use Office (office-use, role office-user in migrations/).
  *
  *   Framework.module.php       module class (this file)
- *   Framework.config.php       settings: Office and App (PWA) URLs
+ *   Framework.config.php       settings: Office, App (PWA) and CMS URLs
  *   api/                         ApiRouter endpoints → /api/framework/…
  *   hooks/                       hooks → framework/… (AutoloadHooks module)
  *
@@ -23,9 +23,13 @@ namespace ProcessWire;
  *
  * @property string $officeUrl Office URL; empty = OFFICE_URL from .env
  * @property string $appUrl App (PWA) URL; empty = APP_URL from .env
+ * @property string $cmsUrl CMS app URL; empty = CMS_URL from .env
  *
  */
 class Framework extends WireData implements Module, ConfigurableModule {
+
+	/** Use the Office app at all (migrations/permissions/office-use.php, role office-user) */
+	const permission_office = 'office-use';
 
 	public static function getModuleInfo(): array {
 		return [
@@ -36,7 +40,7 @@ class Framework extends WireData implements Module, ConfigurableModule {
 			'icon' => 'cubes',
 			'singular' => true,
 			'autoload' => false,
-			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'ApiRouter', 'AutoloadHooks'],
+			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'ApiRouter', 'AutoloadHooks'],
 		];
 	}
 
@@ -58,6 +62,16 @@ class Framework extends WireData implements Module, ConfigurableModule {
 	 */
 	public function appUrl(): ?string {
 		return $this->url('appUrl', 'APP_URL');
+	}
+
+	/**
+	 * CMS app URL (https://cms.example.com), or null when not configured
+	 *
+	 * @return string|null
+	 *
+	 */
+	public function cmsUrl(): ?string {
+		return $this->url('cmsUrl', 'CMS_URL');
 	}
 
 	/**

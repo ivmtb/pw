@@ -13,5 +13,6 @@ return [
 	'fields-' => [
 		'title' => ['label' => 'Project name'],
 		'logo',
+		'accent_color',
 	],
 ];

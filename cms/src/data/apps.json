@@ -1,0 +1,6 @@
+{
+  "items": [
+    { "label": "System", "description": "ProcessWire admin", "icon": "server-cog", "app": "admin" },
+    { "label": "Office", "description": "Manage the business", "icon": "briefcase", "app": "office" }
+  ]
+}
