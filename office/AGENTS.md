@@ -39,7 +39,8 @@ office/
 ├── src/
 │   ├── main.tsx              providers, QueryClient, router, global 401 handling
 │   ├── index.css             shadcn theme = DESIGN.md tokens (edit DESIGN.md first)
-│   ├── data/                 app-wide data files: sidebar.json, user-menu.json + index.ts
+│   ├── data/                 app-wide data files: sidebar.json, user-menu.json, apps.json
+│   │                         + index.ts
 │   │                         (zod schemas, parsed exports). See "Data files"
 │   ├── features/{name}/      ONE FOLDER PER FEATURE (see "Features")
 │   ├── routes/               TanStack Router files, thin: load data, render feature parts
@@ -54,7 +55,7 @@ office/
 │   │   ├── custom-form/      building blocks for hand-built forms (see "Forms")
 │   │   ├── data-table.tsx    TanStack Table v9 setup and grid, row selection
 │   │   ├── bulk-actions.tsx  bar of actions on selected rows (see "Bulk actions")
-│   │   ├── app-sidebar, nav-user, app-header, page-header,
+│   │   ├── app-sidebar, app-switcher, nav-user, app-header, page-header,
 │   │   │                     header-actions (top bar slot)   app shell
 │   │   └── ui/               shadcn components (CLI-managed, restyle only via cva variants)
 │   ├── lib/
@@ -62,7 +63,7 @@ office/
 │   │   ├── auth.ts           /api/auth/*: meQueryOptions, login, logout, can(), hasPermission()
 │   │   ├── pw.ts             JsonApi: schemas, pw.* calls, pageWithSchemaQueryOptions(),
 │   │   │                     templateSchemaQueryOptions(), pwKeys
-│   │   ├── office.ts         GET /api/office/ (site name, logo, settings page, admin links)
+│   │   ├── office.ts         GET /api/framework/office/ (site name, logo, settings page, admin/PWA links)
 │   │   ├── icons.ts          icons data files may name (Tabler names → components)
 │   │   └── format.ts         dates
 │   └── hooks/
@@ -135,7 +136,8 @@ Data that people configure or reword without touching logic lives in **JSON file
 inside components: easier to find and edit for people and agents, and validated on load.
 Only when it makes sense. Use JSON for:
 
-- lists of entries: navigation (`data/sidebar.json`), menus (`data/user-menu.json`)
+- lists of entries: navigation (`data/sidebar.json`), menus (`data/user-menu.json`), the
+  app switcher (`data/apps.json`)
 - static choices: select options, statuses, categories that aren't records in Core
 - labels and hints of configurable widgets (`features/blueprint/dashboard-stats.json`)
 
@@ -169,7 +171,7 @@ Rules:
   Describe the template's `fields` with zod in the feature's `api.ts` using `pageSchema()`.
   List items only include `fields` when the query asks for them (`fields: "a,b"`).
 - **Shaped/aggregated data or actions → an ApiRouter endpoint in Core** (`site/api/` or a
-  module's `api/`), never logic in Office. Example: `site/api/office.get.php`.
+  module's `api/`), never logic in Office. Example: `site/modules/Framework/api/office.get.php`.
 - **Access**: `can(me, template, action)` and `hasPermission(me, name)` from `lib/auth.ts`
   decide what to show; per-record actions use JsonApi's `page.access` (`edit`, `delete`,
   `publish`). Core enforces the same rules, so hiding is UX, not security.
@@ -260,7 +262,10 @@ const save = useFormMutation({
   `stripSearchParams(defaults)`; tables are server-side (`manualSorting`, JsonApi `sort`/`start`/`limit`).
 - Every route under `_app/` sets `staticData: { title }` for the breadcrumb. Sidebar entries
   live in `src/data/sidebar.json`, user menu entries in `src/data/user-menu.json`.
-- Links to the ProcessWire admin come from Core (`GET /api/office/`), never hard-coded.
+- The sidebar header is an app switcher (`src/data/apps.json`): Office, the PWA and the
+  System panel. Each entry shows only when Core returns its link.
+- Links to the ProcessWire admin and the PWA come from Core (`GET /api/framework/office/` → `links`;
+  the PWA's from the Framework module, `APP_URL` in .env), never hard-coded.
 - Copy follows DESIGN.md → Writing: sentence case, buttons say the action, toasts repeat it.
 - Before finishing: `ddev office typecheck` and `ddev office lint` pass.
 

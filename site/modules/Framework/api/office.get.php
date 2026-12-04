@@ -5,17 +5,20 @@ namespace ProcessWire;
 /**
  * Office shell data
  *
- * Site name, logo and what the Office dashboard offers in its user menu. Values are null
- * when the current user may not use them, so the front end only renders what Core allows:
- * `settings` (the site settings page, the home page) needs edit access to that page,
- * `links.admin` needs page-edit, `links.profile` needs profile-edit.
+ * Site name, logo and what the Office dashboard offers in its app switcher and user menu.
+ * Values are null when the current user may not use them, so the front end only renders
+ * what Core allows: `settings` (the site settings page, the home page) needs edit access to
+ * that page, `links.admin` needs page-edit, `links.profile` needs profile-edit, `links.app`
+ * (the PWA) is null until its URL is set (module settings or APP_URL in .env).
  */
 
-// site/api/office.get.php → GET /api/office/
+// site/modules/Framework/api/office.get.php → GET /api/framework/office/
 
 $apiRouter->requireLogin();
 
 $adminUrl = $config->urls->httpAdmin;
+/** @var Framework $framework */
+$framework = $modules->get('Framework');
 $home = $pages->get(1);
 
 // Site-wide settings live on the home page. Office builds its Settings form from the
@@ -30,5 +33,6 @@ return [
 	'links' => [
 		'admin' => $user->hasPermission('page-edit') ? $adminUrl : null,
 		'profile' => $user->hasPermission('profile-edit') ? $adminUrl . 'profile/' : null,
+		'app' => $framework->appUrl(),
 	],
 ];

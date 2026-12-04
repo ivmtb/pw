@@ -10,7 +10,12 @@ namespace ProcessWire;
  * so every environment gets the committed translations. A CSV change is applied by
  * `php site/modules/RockMigrations/migrate.php` (deploys run it; changed CSVs alone don't
  * trigger the automatic run).
+ *
+ * Framework: installed here so every environment has the Office shell endpoint
+ * (GET /api/framework/office/) and the admin links to Office and the App.
  */
+
+rockmigrations()->installModule('Framework');
 
 $languages = wire()->languages;
 if ($languages) {

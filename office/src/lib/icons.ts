@@ -1,4 +1,6 @@
 import {
+  IconBriefcase,
+  IconDeviceMobile,
   IconLayoutDashboard,
   IconLogout,
   IconServerCog,
@@ -15,6 +17,8 @@ import {
  * (Listing them keeps the bundle small: only these icons are included.)
  */
 export const icons = {
+  briefcase: IconBriefcase,
+  "device-mobile": IconDeviceMobile,
   "layout-dashboard": IconLayoutDashboard,
   logout: IconLogout,
   "server-cog": IconServerCog,

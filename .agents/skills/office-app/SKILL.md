@@ -1,6 +1,6 @@
 ---
 name: office-app
-description: Workflows for the Office admin dashboard (office/), the React + Vite app on office.example.com that manages Core's records through the REST API. Stack - React, Vite, TypeScript, TanStack Router, TanStack Query, TanStack Table v9, Zod, React Hook Form, shadcn/ui on Base UI, Zustand only if truly needed. Conventions - one folder per feature (src/features/{name}/), forms from ProcessWire schemas with components/page-form, hand-built forms from components/custom-form, configurable lists (navigation, menus, options) in JSON data files with zod schemas. Use when adding or changing an Office screen, feature, sidebar entry, form (admin-matching or custom), data grid, dashboard widget or user menu item, calling Core from Office (JsonApi, ApiRouter, Auth), editing sidebar.json, user-menu.json or other data files, gating UI by roles/permissions, running or building Office, or debugging Office login, 401/403/422, CORS or proxy errors.
+description: Workflows for the Office admin dashboard (office/), the React + Vite app on office.example.com that manages Core's records through the REST API. Stack - React, Vite, TypeScript, TanStack Router, TanStack Query, TanStack Table v9, Zod, React Hook Form, shadcn/ui on Base UI, Zustand only if truly needed. Conventions - one folder per feature (src/features/{name}/), forms from ProcessWire schemas with components/page-form, hand-built forms from components/custom-form, configurable lists (navigation, menus, options) in JSON data files with zod schemas. Use when adding or changing an Office screen, feature, sidebar entry, form (admin-matching or custom), data grid, dashboard widget or user menu item, calling Core from Office (JsonApi, ApiRouter, Auth), editing sidebar.json, user-menu.json, apps.json or other data files, gating UI by roles/permissions, running or building Office, or debugging Office login, 401/403/422, CORS or proxy errors.
 ---
 
 # Office app workflows
@@ -163,7 +163,7 @@ v9 API only: `useTable({ features: dataTableFeatures, columns, data, … })`, `t
 | May the user see/create this kind of record? | `can(me, "template", "view" \| "create" \| "edit" \| "delete")` |
 | May they edit/delete/publish this record? | `page.access.edit` / `.delete` / `.publish` from JsonApi |
 | Custom capability (`reports-view`)? | `hasPermission(me, "reports-view")`, permission created by a migration |
-| Link into the ProcessWire admin? | Return it from a Core endpoint (pattern: `site/api/office.get.php`) |
+| Link into the ProcessWire admin? | Return it from a Core endpoint (pattern: `site/modules/Framework/api/office.get.php`) |
 
 `me` comes from `useSuspenseQuery(meQueryOptions)` under `_app` (guaranteed signed in). Hiding is
 UX only; Core enforces access. Never check role names in Office.
@@ -191,7 +191,9 @@ Configurable lists live in JSON, parsed by zod on load (`office/AGENTS.md` → "
 Only when it makes sense: lists people edit without touching logic.
 
 - **Sidebar entry:** `src/data/sidebar.json`. **User menu entry:** `src/data/user-menu.json`
-  (`link`, `external` with an `/api/office/` link key, `theme`, `logout`).
+  (`link`, `external` with an `/api/framework/office/` link key, `theme`, `logout`). **App switcher
+  entry** (sidebar header): `src/data/apps.json` (`app`: `office` = this app, `app` = PWA,
+  `admin` = System panel; links from `/api/framework/office/`, hidden when null).
 - **New icon in JSON:** import it in `src/lib/icons.ts` under its Tabler name
   (`"file-invoice": IconFileInvoice`), then use the name.
 - **New app-wide file:** `src/data/{name}.json` + its zod schema and parsed export in

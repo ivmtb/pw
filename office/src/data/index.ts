@@ -2,11 +2,12 @@ import { z } from "zod"
 
 import type { FileRouteTypes } from "@/routeTree.gen"
 import { iconNames } from "@/lib/icons"
+import appsJson from "./apps.json"
 import sidebarJson from "./sidebar.json"
 import userMenuJson from "./user-menu.json"
 
 /**
- * App-wide data that people edit: navigation and menus. Each JSON file in this folder has a
+ * App-wide data that people edit: navigation, menus and the app switcher. Each JSON file in this folder has a
  * zod schema here and is parsed when the app loads, so a mistake (unknown icon, missing
  * label) fails loudly at startup instead of rendering wrong. Components import the parsed
  * values from "@/data", never the JSON directly.
@@ -56,7 +57,7 @@ export const sidebar = sidebarSchema.parse(sidebarJson)
 const userMenuItemSchema = z.discriminatedUnion("type", [
   /** A screen in Office. `requires: "settings"` shows it only when Core offers a settings page */
   z.object({ type: z.literal("link"), label: z.string(), icon, to: appPath, requires: z.enum(["settings"]).optional() }),
-  /** A ProcessWire admin link from GET /api/office/ → links (hidden when Core returns null) */
+  /** A ProcessWire admin link from GET /api/framework/office/ → links (hidden when Core returns null) */
   z.object({ type: z.literal("external"), label: z.string(), icon, link: z.enum(["admin", "profile"]) }),
   /** Light/dark mode switch (label and icon follow the current mode) */
   z.object({ type: z.literal("theme") }),
@@ -65,3 +66,23 @@ const userMenuItemSchema = z.discriminatedUnion("type", [
 export type UserMenuItem = z.infer<typeof userMenuItemSchema>
 
 export const userMenu = z.object({ groups: z.array(z.array(userMenuItemSchema)) }).parse(userMenuJson)
+
+// ─── apps.json ─────────────────────────────────────────────────────────────
+
+/**
+ * The app switcher in the sidebar header. `app: "office"` is this app (shown as current);
+ * the others link to GET /api/framework/office/ → links[app] and are hidden when Core returns null.
+ */
+const appsSchema = z.object({
+  items: z.array(
+    z.object({
+      label: z.string(),
+      description: z.string().optional(),
+      icon,
+      app: z.enum(["office", "app", "admin"]),
+    })
+  ),
+})
+export type AppEntry = z.infer<typeof appsSchema>["items"][number]
+
+export const apps = appsSchema.parse(appsJson)

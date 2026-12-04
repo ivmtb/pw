@@ -1,7 +1,8 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute, useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
 
+import { AppSwitcher } from "@/components/app-switcher"
 import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
@@ -19,7 +20,6 @@ import {
 import { sidebar, type SidebarItem } from "@/data"
 import { can, hasPermission, meQueryOptions, type Me } from "@/lib/auth"
 import { icons } from "@/lib/icons"
-import { officeQueryOptions } from "@/lib/office"
 
 /** Navigation comes from src/data/sidebar.json; Core's access decides who sees each entry. */
 function isVisible(item: SidebarItem, me: Me | undefined) {
@@ -31,7 +31,6 @@ function isVisible(item: SidebarItem, me: Me | undefined) {
 
 export function AppSidebar() {
   const { data: me } = useQuery(meQueryOptions)
-  const { data: office } = useSuspenseQuery(officeQueryOptions)
   const matchRoute = useMatchRoute()
   const router = useRouter()
 
@@ -47,25 +46,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link to="/" />}>
-              {office.logo ? (
-                <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-md bg-white p-1">
-                  <img src={office.logo} alt="" className="max-h-full max-w-full object-contain" />
-                </div>
-              ) : (
-                <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                  <span className="text-sm font-semibold">{office.siteName.slice(0, 1) || "O"}</span>
-                </div>
-              )}
-              <div className="grid flex-1 text-left leading-tight">
-                <span className="truncate text-sm font-semibold">{office.siteName || "Office"}</span>
-                <span className="truncate text-xs text-sidebar-foreground/70">Office</span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <AppSwitcher />
       </SidebarHeader>
       <SidebarContent>
         {sidebar.groups.map((group) => {

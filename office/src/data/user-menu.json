@@ -3,7 +3,6 @@
     [
       { "type": "link", "label": "Profile", "icon": "user-circle", "to": "/profile" },
       { "type": "link", "label": "Settings", "icon": "settings", "to": "/settings", "requires": "settings" },
-      { "type": "external", "label": "System panel", "icon": "server-cog", "link": "admin" },
       { "type": "theme" }
     ],
     [

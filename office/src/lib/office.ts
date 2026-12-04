@@ -4,7 +4,7 @@ import { z } from "zod"
 import { api } from "@/lib/api"
 
 /**
- * Shell data from Core: `GET /api/office/` (site/api/office.get.php).
+ * Shell data from Core: `GET /api/framework/office/` (site/modules/Framework/api/office.get.php).
  * `settings` and each link are null when Core says the user may not use them.
  */
 const officeSchema = z.object({
@@ -15,6 +15,8 @@ const officeSchema = z.object({
   links: z.object({
     admin: z.string().nullable(),
     profile: z.string().nullable(),
+    /** The PWA, null until Core's APP_URL is set */
+    app: z.string().nullable(),
   }),
 })
 
@@ -22,6 +24,6 @@ export type Office = z.infer<typeof officeSchema>
 
 export const officeQueryOptions = queryOptions({
   queryKey: ["office"],
-  queryFn: () => api.get("/api/office/", officeSchema),
+  queryFn: () => api.get("/api/framework/office/", officeSchema),
   staleTime: 10 * 60 * 1000,
 })

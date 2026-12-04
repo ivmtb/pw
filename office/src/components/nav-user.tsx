@@ -23,7 +23,7 @@ import { officeQueryOptions } from "@/lib/office"
 
 /**
  * User menu at the bottom of the sidebar. Entries come from src/data/user-menu.json; Settings
- * and the ProcessWire admin links appear only when Core offers them (GET /api/office/).
+ * and the ProcessWire admin links appear only when Core offers them (GET /api/framework/office/).
  */
 export function NavUser() {
   const { theme, setTheme } = useTheme()

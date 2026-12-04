@@ -450,6 +450,11 @@ New modules copy the structure of **`site/modules/Blueprint/`**. It has working 
 every file type, and its `AGENTS.md` lists the rules: file formats, naming, constants, hook
 files, additive changes, endpoint conventions.
 
+**Framework** (`site/modules/Framework/`) connects Core with Office and the PWA: their URLs
+(`OFFICE_URL`, `APP_URL` in `.env`), Office's shell endpoint `GET /api/framework/office/`
+(site name, logo, settings page, links) and the Office/App links in the ProcessWire admin user
+menu. See its `AGENTS.md`.
+
 Utility modules (libraries other modules call, with no schema or endpoints of their own) don't
 follow Blueprint: they have their module class, their own files and docs (`AGENTS.md`,
 `README.md`, `API.md`). Their libraries are committed in the module's `vendor/` (un-ignored in
