@@ -5,6 +5,13 @@ and writes Core (headless ProcessWire) through its REST API. No business logic h
 data, rules and access; Office renders what Core returns and hides what Core says the user
 can't do.
 
+Office is **not a recreation of the ProcessWire admin**. It never displays ProcessWire content
+automatically: no screens, menus, lists or columns generated from templates, fields or the
+page tree. Each screen, list, bulk action and sidebar entry is built because the project asked
+for it. `features/blueprint/` (Blueprint items) is only an example and test bed. The one
+exception is `components/page-form`, used where it makes sense for a form meant to match the
+ProcessWire schema 1:1 (e.g. editing a record), on a screen the project defined.
+
 Workflows (new screen, new feature, forms, grids, deploy): the `office-app` skill
 (`.agents/skills/office-app/`). Visual rules: `DESIGN.md` at the repo root.
 
@@ -106,7 +113,7 @@ src/features/{feature}/
 
 Optional per grid: select rows with checkboxes and act on all of them from a bar fixed at the
 bottom center (it appears while rows are selected). Reference: `features/blueprint/bulk-actions.ts`
-(Publish, Delete) used by `routes/_app/items/index.tsx`.
+(Publish, Unpublish, Delete) used by `routes/_app/items/index.tsx`.
 
 - **Feature** defines `BulkAction<Row>[]` in `features/{feature}/bulk-actions.ts`: `label`,
   `icon`, `variant`, `appliesTo(row)` (from `row.access`: only rows the user may change; the

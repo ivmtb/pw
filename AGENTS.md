@@ -44,6 +44,14 @@ This file orients AI agents working on ProcessWire-based projects.
 > - Zustand only if global client state is really needed
 > - PWA adds `vite-plugin-pwa` and a mobile-first layout (no offline support)
 >
+> Office is a custom application built on Core, **not a recreation of the ProcessWire admin**.
+> It shows nothing from ProcessWire automatically (no screens, menus or lists generated from
+> templates, fields or pages): every screen, list, action and sidebar entry exists because the
+> project defined it. Blueprint items are only an example and test bed for building features.
+> The one exception is `components/page-form`: use it, where it makes sense, for a form that
+> is meant to match the ProcessWire schema 1:1 (e.g. editing a record), on a screen the project
+> defined.
+>
 > Office: see `office/AGENTS.md` and the `office-app` skill (`.agents/skills/office-app/`).
 > Node runs in DDEV (`ddev office …`).
 >

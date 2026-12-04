@@ -119,8 +119,8 @@ export function updateItem(id: number, values: ItemInput) {
   return pw.updatePage(id, toBody(values), itemSchema)
 }
 
-export function publishItem(id: number) {
-  return pw.updatePage(id, { published: true }, itemSchema)
+export function setItemPublished(id: number, published: boolean) {
+  return pw.updatePage(id, { published }, itemSchema)
 }
 
 export function trashItem(id: number) {

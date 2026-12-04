@@ -1,7 +1,7 @@
-import { IconTrash, IconWorldUpload } from "@tabler/icons-react"
+import { IconTrash, IconWorldDownload, IconWorldUpload } from "@tabler/icons-react"
 
 import { runEach, type BulkAction } from "@/components/bulk-actions"
-import { publishItem, trashItem, type Item } from "./api"
+import { setItemPublished, trashItem, type Item } from "./api"
 
 const items = (count: number) => (count === 1 ? "1 item" : `${count} items`)
 
@@ -14,9 +14,17 @@ export const itemBulkActions: BulkAction<Item>[] = [
     label: "Publish",
     icon: IconWorldUpload,
     appliesTo: (item) => !item.published && item.access.publish,
-    run: (rows) => runEach(rows, (item) => publishItem(item.id)),
+    run: (rows) => runEach(rows, (item) => setItemPublished(item.id, true)),
     success: (count) => `${items(count)} published`,
     failure: (count) => `Couldn't publish ${items(count)}`,
+  },
+  {
+    label: "Unpublish",
+    icon: IconWorldDownload,
+    appliesTo: (item) => item.published && item.access.publish,
+    run: (rows) => runEach(rows, (item) => setItemPublished(item.id, false)),
+    success: (count) => `${items(count)} unpublished`,
+    failure: (count) => `Couldn't unpublish ${items(count)}`,
   },
   {
     label: "Delete",
