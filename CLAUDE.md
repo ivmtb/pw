@@ -138,6 +138,12 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   `/api/page-activity-log/{id}/`, shown in Office with `<ActivityDrawer pageId />`. Not a change
   log: never write entries on every save. See `site/modules/PageActivityLog/AGENTS.md` and the
   `processwire-page-activity-log` skill.
+- AI apps and agents connect through MCP servers: the application's (`/api/mcp/`) and each
+  website's (`/api/cms/mcp/{site}/`), each with only its own tools. A person's own AI app acts
+  as them (roles `office-ai-user` / `cms-ai-user`); an AI agent user acts as itself (its own
+  user with `office-ai-agent` / `cms-ai-agent`, never `office-user` / `cms-user`). Claude and
+  ChatGPT sign in with OAuth (optional `Oauth` module), others with a personal API key. See the
+  `processwire-ai-agents` and `processwire-oauth` skills.
 - Multi-language: the language of an API request is `?lang={name}` (a ProcessWire language
   name, e.g. `es`); without it, the default language. Nothing else picks it: no headers, and
   never the user's saved language. Auth applies it to every API (JsonApi, ApiRouter, Abilities,

@@ -4,6 +4,8 @@ OAuth 2.1 authorization server for the **MCP servers** (`/api/mcp/`, a website's
 `/api/cms/mcp/{site}/`), following the MCP authorization spec. Lets clients that only speak
 OAuth (Claude.ai and ChatGPT connectors) connect as the person who approves it. **Optional:**
 without it, Auth works with API keys only. The class is `Oauth` so routes are `/api/oauth/…`.
+Workflows: the `processwire-oauth` skill (the module) and `processwire-ai-agents` (connecting
+AI apps and agent users).
 
 ## How a client connects
 

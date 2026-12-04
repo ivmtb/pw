@@ -99,7 +99,12 @@ This file orients AI agents working on ProcessWire-based projects.
 > number in the same transaction as the save (`processwire-sequence` skill). A record's activity
 > history (user notes, "Invoice … sent") goes through `PageActivityLog`
 > (`$page->addActivity($message)`, `/api/page-activity-log/{id}/`), on demand only, never on
-> every save (`processwire-page-activity-log` skill). The language of an API
+> every save (`processwire-page-activity-log` skill). AI apps and agents connect through MCP servers (the
+> application's `/api/mcp/`, each website's `/api/cms/mcp/{site}/`, each with only its own
+> tools): a person's own AI app acts as them (`office-ai-user` / `cms-ai-user`), an AI agent
+> user acts as itself (`office-ai-agent` / `cms-ai-agent`, never `office-user` / `cms-user`);
+> Claude and ChatGPT sign in with OAuth (optional `Oauth` module), others with an API key
+> (`processwire-ai-agents` and `processwire-oauth` skills). The language of an API
 > request is `?lang={name}` (e.g. `es`), the default language without it: no headers, never the
 > user's saved language. Auth applies it to every API, so endpoints never parse `?lang`
 > themselves (see [Headless architecture](#headless-architecture) and the

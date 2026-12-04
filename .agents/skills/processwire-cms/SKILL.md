@@ -1,6 +1,6 @@
 ---
 name: processwire-cms
-description: Workflows for the Cms module (site/modules/Cms), the optional multisite headless CMS in Core - websites as pages at the root (template website) with a pages tree (home = /), collections (website_collection - products, blog, team…) and menus (website_menu / website_menu_item), page and item templates made in the ProcessWire admin (website_* prefix, never migrated), the roles website-admin / website-editor with the user's Websites field, and the public delivery API /api/cms/websites/{site}/… read by website front ends (Astro, Next…). Use when installing the CMS, adding or removing a website, adding a collection or menu, creating a page or item template for websites, giving a user access to a website, fetching pages, collection items, menus, settings or translations from a website front end, adding a CMS endpoint (/api/cms/…), connecting an AI agent to a website (the website's MCP server /api/cms/mcp/{site}/, agent user with cms-ai-agent), changing the module's reserved schema, or when a website is missing in the CMS app, a page or item can't be added (403, "Not allowed to add this template here"), the public API returns 401/404/400, a page is missing from the public API, or menu links point to the wrong URL.
+description: Workflows for the Cms module (site/modules/Cms), the optional multisite headless CMS in Core - websites as pages at the root (template website) with a pages tree (home = /), collections (website_collection - products, blog, team…) and menus (website_menu / website_menu_item), page and item templates made in the ProcessWire admin (website_* prefix, never migrated), the roles website-admin / website-editor with the user's Websites field, and the public delivery API /api/cms/websites/{site}/… read by website front ends (Astro, Next…). Use when installing the CMS, adding or removing a website, adding a collection or menu, creating a page or item template for websites, giving a user access to a website, fetching pages, collection items, menus, settings or translations from a website front end, adding a CMS endpoint (/api/cms/…), the website's MCP server (/api/cms/mcp/{site}/; connecting AI apps and agents is processwire-ai-agents), changing the module's reserved schema, or when a website is missing in the CMS app, a page or item can't be added (403, "Not allowed to add this template here"), the public API returns 401/404/400, a page is missing from the public API, or menu links point to the wrong URL.
 ---
 
 # Websites (Cms module)
@@ -97,32 +97,13 @@ Edit the user: role `website-editor` (pages, items, menus) or `website-admin` (a
 website's settings), and tick the websites in **Websites**. Superusers manage every website.
 Check: `GET /api/cms/me/websites/` as that user lists the website with the right `role`.
 
-## 6b. Connect an AI agent to a website (MCP)
+## 6b. Connect an AI to a website (MCP)
 
-In the admin, the user editor's **Apps and AI** tab checks a user's roles (and warns about
-mistakes) and the **Connectors** tab shows that user's MCP addresses and the steps for Claude
-and ChatGPT. Use them when helping someone set this up.
-
-Each website has its own MCP server: `POST /api/cms/mcp/{site}/`. An agent there sees only
-that website's tools (pages, collection items, menus) and never the application's.
-
-1. Create a **dedicated user** for the agent (`acme-agent`): roles `website-editor` (or
-   `website-admin`) and `cms-ai-agent`; tick only its website in **Websites**.
-2. Edit the user → **API key** → Generate; copy it once.
-3. In the client (Claude Code, Cursor, an SDK): URL `https://core.example.com/api/cms/mcp/acme/`,
-   header `Authorization: Bearer pwk_…`. Claude Code:
-   `claude mcp add --transport http acme https://core.example.com/api/cms/mcp/acme/ --header "Authorization: Bearer pwk_…"`
-4. Test: `initialize` → instructions name the website; `tools/list` → `get_website`,
-   `list_pages`, `create_page`, `find_items`, `save_menu_item`, …
-5. Follow what it does in Setup → Logs → `mcp` (`cms:acme {tool} ok|error …`), and in the
-   pages' "Modified by".
-
-**OAuth clients** (Claude.ai, ChatGPT connectors), with the optional Oauth module installed:
-add the connector with the server URL only; the app opens the CMS consent screen
-(`/oauth/consent`), the person logs in and allows it, and the app acts **as that person**
-(who needs role `cms-ai-user`, which grants `cms-mcp-use`). They see and disconnect it
-under **Connected apps** in the user menu. Tokens only work on that website's server. See
-`site/modules/Oauth/AGENTS.md`.
+Each website has its own MCP server, `POST /api/cms/mcp/{site}/`, with tools for its pages,
+collection items and menus only (`site/modules/Cms/AGENTS.md` → MCP). Connecting a person's
+Claude or ChatGPT (role `cms-ai-user`) or creating an agent user for one website
+(`website-editor` + `cms-ai-agent`, only that website ticked): the **`processwire-ai-agents`**
+skill.
 
 ## 7. Use the public API from a website front end
 
