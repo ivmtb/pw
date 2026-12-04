@@ -11,7 +11,7 @@ description: Workflows for multi-language content and wording in this headless P
 - "Languages" in `site/modules/JsonApi/AGENTS.md`: reading and writing multi-language values,
   `?translations=1`, `languages` in `GET /api/pw/`.
 - `site/RockMigrations/beforeAssets.php` (installs LanguageSupport and the languages) and
-  `site/RockMigrations/afterData.php` (imports `site/languages/{name}.csv`).
+  `site/modules/Framework/migrations/afterData.php` (imports `site/languages/{name}.csv`).
 - ProcessWire: `wire/modules/LanguageSupport/API.md`, `LanguagePorter.php` (CSV export/import).
 
 If this skill disagrees with those, they win; update this skill.
@@ -151,7 +151,7 @@ return [
 
    It writes `site/languages/{name}.csv` (translated phrases of every registered `/site/` file,
    via ProcessWire's LanguagePorter) and overwrites it. Commit the CSV.
-4. **Apply everywhere:** `site/RockMigrations/afterData.php` imports each
+4. **Apply everywhere:** `site/modules/Framework/migrations/afterData.php` imports each
    `site/languages/{name}.csv` on every `migrate.php` run. A changed CSV alone doesn't trigger
    the automatic run on the next request: run `migrate.php` (deploys always do).
 

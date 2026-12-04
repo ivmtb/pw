@@ -418,6 +418,11 @@ Guidelines:
   API. `$config->apiKeys` are shared client keys without a user.
 - Access control is ProcessWire's own: roles, permissions and template access settings decide
   what the API returns. Configure access there instead of adding checks in endpoint code.
+- Only superusers (developers) use the ProcessWire admin; clients work in Office, the CMS and
+  the PWA. The client's project owner gets the `administrator` role (Framework module): every
+  permission and template access, kept complete automatically for new features, minus what a
+  template opts out of (`'noAdministrator' => 1`) or the installation withholds. See
+  "Administrator" in `site/modules/Framework/AGENTS.md`.
 - JsonApi checks `$page->viewable(false)`, which skips the template-file check, so pages are
   reachable through the API without template files. Use the same call in custom endpoints.
 - Return arrays (JSON), never HTML. Use absolute URLs (`httpUrl`) for pages and files.
@@ -434,7 +439,7 @@ Guidelines:
   follow it. An unknown name returns `400`. The user's language is set quietly, so saving the
   user never stores it. Languages are installed by `site/RockMigrations/beforeAssets.php`;
   `GET /api/pw/` lists them (`languages`). Translations of `__()` strings are committed in
-  `site/languages/{name}.csv` and imported by `site/RockMigrations/afterData.php`. See
+  `site/languages/{name}.csv` and imported by `site/modules/Framework/migrations/afterData.php`. See
   "Request language" in `site/modules/Auth/AGENTS.md` and the `processwire-multilanguage` skill.
 
 ## Schema migrations and module structure
@@ -454,7 +459,7 @@ the module's fields and roles are migrations as usual. See `site/modules/Cms/AGE
 
 | Location | Names | Use for |
 |---|---|---|
-| `site/RockMigrations/{fields,templates,roles,permissions}/{name}.php` | as the file name (`body`) | Site-wide schema |
+| `site/RockMigrations/{fields,templates,roles,permissions}/{name}.php` | as the file name (`body`) | The project's own schema (and its languages, `beforeAssets.php`) |
 | `site/modules/{Module}/migrations/{type}/{name}.php` | as the file name (`invoice_number`) | Schema of a module (MigrationHelper module) |
 | `site/modules/{Module}/RockMigrations/{type}/{name}.php` | prefixed (`mymodule_body`) | Older and third-party modules |
 
@@ -462,7 +467,10 @@ Names are global. Two modules may define the same field or template: it is creat
 one file owns it, the others are skipped (see `site/modules/MigrationHelper/AGENTS.md`). A
 `migrations/` item file can rename an existing item with `'renamedFrom' => 'old_name'`.
 
-Examples: `site/RockMigrations/fields/summary.php`, `site/RockMigrations/templates/basic-page.php`.
+P3's own schema (home page settings, shared fields such as `summary`, user profile fields
+`first_name`, `last_name`, `phone`) is in `site/modules/Framework/migrations/`; a project adds
+its own in `site/RockMigrations/` or its modules. Examples: `site/modules/Framework/migrations/`,
+`site/modules/Blueprint/migrations/`.
 Workflows (add, change, export existing, rename/delete, deploy, debug): the
 `processwire-migrations` skill (`.agents/skills/processwire-migrations/`).
 

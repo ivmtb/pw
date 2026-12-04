@@ -84,7 +84,10 @@ Rules:
   gives every role with the permission access to the module's templates and takes edit/create
   away from roles that lost it (see Blueprint's `afterData.php`). Exceptions are framework
   roles with logic or app access attached (Cms `website-admin`/`website-editor`, `cms-user`,
-  Framework `office-user`, the `*-ai-agent` markers): a feature module doesn't add roles.
+  Framework `office-user`, `administrator`, the `*-ai-agent` markers): a feature module doesn't
+  add roles. The Framework `administrator` role gets a new module's permissions and template
+  access automatically; add `'noAdministrator' => 1` to a template that must stay
+  superuser-only.
 
 - **Fields are generic and reused.** A field is a building block named for what it holds
   (`summary`, `message`, `email`, `phone`, `price`, `due_date`) and used by every template that
@@ -96,7 +99,7 @@ Rules:
   (`activity_entry`, `invoice_number`). Templates are usually specific, fields rarely.
   Permissions and roles are specific (`blueprint-manage`).
 - **Use a field that exists before defining one.** Blueprint has no field file: its template
-  uses the site's `summary` (`site/RockMigrations/fields/summary.php`). A reusable module
+  uses the shared `summary` (`site/modules/Framework/migrations/fields/summary.php`). A reusable module
   defines the generic fields it needs (PageActivityLog defines `message`) so it works in any
   project.
 - **Two modules may define the same field or template.** It is created once; one file owns it

@@ -5,9 +5,8 @@ namespace ProcessWire;
 /**
  * Field: summary
  *
- * Site-wide schema in site/RockMigrations/ is not prefixed: fields/summary.php → summary.
- * Return the field settings for $rm->setFieldData(); 'type' is required. Only list settings
- * that differ from the field type's defaults.
+ * Shared field for any template that needs a short plain-text introduction (Blueprint items,
+ * Cms websites…). Each template sets its own label or description in its field context.
  */
 return [
 	'type' => 'textarea',

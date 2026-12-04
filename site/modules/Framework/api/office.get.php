@@ -9,7 +9,8 @@ namespace ProcessWire;
  * its app switcher and user menu.
  * Values are null when the current user may not use them, so the front end only renders
  * what Core allows: `settings` (the site settings page, the home page) needs edit access to
- * that page, `links.admin` needs page-edit, `links.profile` needs profile-edit, `links.app`
+ * that page, `links.admin` and `links.profile` are for superusers only (only they may open the
+ * ProcessWire admin, hooks/admin-superusers-only.php), `links.app`
  * (the PWA) is null until its URL is set (module settings or APP_URL in .env), `links.office`
  * likewise (OFFICE_URL) and needs office-use, `links.cms` needs CMS_URL, the Cms module and
  * cms-use. `access` says which apps the user may use at all (office-use, cms-use): each app
@@ -56,8 +57,8 @@ return [
 	'access' => $access,
 	'mcp' => $mcp,
 	'links' => [
-		'admin' => $user->hasPermission('page-edit') ? $adminUrl : null,
-		'profile' => $user->hasPermission('profile-edit') ? $adminUrl . 'profile/' : null,
+		'admin' => $user->isSuperuser() ? $adminUrl : null,
+		'profile' => $user->isSuperuser() ? $adminUrl . 'profile/' : null,
 		'app' => $framework->appUrl(),
 		'office' => $access['office'] ? $framework->officeUrl() : null,
 		'cms' => $access['cms'] ? $framework->cmsUrl() : null,

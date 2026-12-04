@@ -7,8 +7,8 @@ namespace ProcessWire;
  *
  * An "Apps & AI" tab in the user editor (Access → Users), for admins (user-admin): which P3
  * apps this user can open (Office, CMS and its websites), whether it is an AI agent or may
- * connect its own AI apps, warnings for common mistakes, and short guides for the three kinds
- * of user (Office user, CMS user, AI agent). Read-only: roles are still set in the Roles field.
+ * connect its own AI apps, warnings for common mistakes, and short guides for the kinds of
+ * user (Office user, administrator, CMS user, AI agent). Read-only: roles are still set in the Roles field.
  * The CMS and AI parts appear when the Cms / Mcp modules are installed.
  */
 
@@ -35,6 +35,10 @@ return [
 		$warnings = [];
 		$yes = fn(string $text) => "<li>✅ $text</li>";
 		$no = fn(string $text) => "<li>⬜ $text</li>";
+
+		if ($has(Framework::role_administrator) && !$superuser) {
+			$rows[] = $yes(__('**Administrator**: every feature in Office and the API (not the ProcessWire admin)'));
+		}
 
 		$rows[] = $user->hasPermission('office-use')
 			? $yes(__('Can open **Office**'))
@@ -64,6 +68,7 @@ return [
 			if ($has('office-ai-user')) $own[] = __('the application');
 			if ($own) $rows[] = $yes(sprintf(__('May connect their own AI apps (Claude, ChatGPT) to %s'), $e(implode(' and ', $own))));
 			if ($agent && ($has('cms-user') || $has('office-user'))) $warnings[] = __('AI agent users shouldn\'t open the apps: remove **cms-user** / **office-user**.');
+			if ($agent && $has(Framework::role_administrator)) $warnings[] = __('AI agent users shouldn\'t be **administrator**: give them only the roles for their work.');
 			if ($agent && $own) $warnings[] = __('Is both an AI agent and a person connecting their own AI apps: an agent user gets only ***-ai-agent**, a person only ***-ai-user**.');
 		}
 
@@ -97,6 +102,13 @@ return [
 		$guide(__('Office user'), 'briefcase', $ol([
 			__('Roles: **office-user** (opens Office) + the roles for their work (sales, accounting…).'),
 			__('To cut someone off Office, remove **office-user**; nothing else changes.'),
+		]));
+
+		$guide(__('Administrator (project owner)'), 'star', $ol([
+			__('Roles: **administrator**. They can open Office and do everything there and in the API: every feature, including ones added later.'),
+			__('They can\'t open the ProcessWire admin: that is for developers (superusers).'),
+			__('Not included: AI access and the CMS. Add **office-ai-user**, or **cms-user** + **website-admin** and their websites, when they need them.'),
+			__('Features can be withheld from all administrators in Modules → Configure → P3 Framework.'),
 		]));
 
 		if ($hasCms) {

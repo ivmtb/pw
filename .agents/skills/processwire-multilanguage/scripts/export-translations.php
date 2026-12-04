@@ -10,7 +10,7 @@
  *
  * Exports only translated phrases of files registered for translation (Setup → Languages →
  * {language} → Site translation files), with ProcessWire's LanguagePorter (3.0.264+). The CSV
- * files are committed; site/RockMigrations/afterData.php imports them on every migration, so
+ * files are committed; site/modules/Framework/migrations/afterData.php imports them on every migration, so
  * every environment gets the same translations. Overwrites the CSV of each exported language.
  *
  * Read-only for the database.

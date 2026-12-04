@@ -98,6 +98,11 @@ the REST API provided by the `Auth`, `JsonApi`, `ApiRouter` and `OpenApi` module
   attached by the `AutoloadHooks` module. See the `processwire-autoload-hooks` skill. Don't add hooks to `site/init.php`,
   `site/ready.php` or a module's `init()`/`ready()`.
 - Control access with ProcessWire roles, permissions and template access, not in endpoint code.
+- Only superusers (developers) use the ProcessWire admin; clients work in Office, the CMS and
+  the PWA. The client's project owner gets the `administrator` role (Framework module): every
+  permission and template access, kept complete automatically for new features, minus what a
+  template opts out of (`'noAdministrator' => 1`) or the installation withholds. See
+  "Administrator" in `site/modules/Framework/AGENTS.md`.
 - Fields, templates, roles, permissions and template access are created only by RockMigrations
   config migration files (`site/RockMigrations/`, or a module's `migrations/`: same format, the
   file name is the name with no module prefix, via the `MigrationHelper` module), never in the

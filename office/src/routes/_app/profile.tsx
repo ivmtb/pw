@@ -1,116 +1,131 @@
+import type { ReactNode } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { IconExternalLink } from "@tabler/icons-react"
 
 import { PageHeader } from "@/components/page-header"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { displayName, initials, meQueryOptions } from "@/lib/auth"
 import { formatDate } from "@/lib/format"
-import { officeQueryOptions } from "@/lib/office"
 
 export const Route = createFileRoute("/_app/profile")({
   staticData: { title: "Profile" },
   component: ProfilePage,
 })
 
-const actions = ["view", "edit", "create", "delete"] as const
+/** A text user field (Framework migrations: first_name, last_name, phone), or "" when empty. */
+function text(value: unknown) {
+  return typeof value === "string" ? value : ""
+}
 
 function ProfilePage() {
   const { data: me } = useSuspenseQuery(meQueryOptions)
-  const { data: office } = useSuspenseQuery(officeQueryOptions)
   const user = me.user!
   const access = me.access!
   const name = displayName(me)
   const roles = access.roles.filter((role) => role !== "guest")
-  const templates = Object.entries(access.templates).filter(([, t]) => !t.inherited)
+  const phone = text(user.fields.phone)
+
+  const details: [string, ReactNode][] = [
+    ["First name", text(user.fields.first_name)],
+    ["Last name", text(user.fields.last_name)],
+    [
+      "Email",
+      user.email && (
+        <a href={`mailto:${user.email}`} className="hover:underline">
+          {user.email}
+        </a>
+      ),
+    ],
+    [
+      "Phone",
+      phone && (
+        <a
+          href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+          className="tabular-nums hover:underline"
+        >
+          {phone}
+        </a>
+      ),
+    ],
+    ["User name", user.name],
+    ["Language", user.language?.title],
+    [
+      "Member since",
+      <span className="tabular-nums">{formatDate(user.created)}</span>,
+    ],
+  ]
 
   return (
     <>
       <PageHeader
         title="Profile"
-        description="Your account and what it can do. Your administrator manages roles."
-        actions={
-          office.links.profile && (
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<a href={office.links.profile} target="_blank" rel="noopener" />}
-            >
-              Edit profile
-              <IconExternalLink data-icon="inline-end" />
-            </Button>
-          )
-        }
+        description="Your account. Your administrator manages your details and roles."
       />
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center gap-3">
             <Avatar className="size-12 rounded-lg">
-              <AvatarFallback className="rounded-lg text-base">{initials(name)}</AvatarFallback>
+              <AvatarFallback className="rounded-lg text-base">
+                {initials(name)}
+              </AvatarFallback>
             </Avatar>
             <div className="flex min-w-0 flex-col gap-1">
               <CardTitle className="truncate">{name}</CardTitle>
-              <CardDescription className="truncate">{user.email}</CardDescription>
+              <CardDescription className="truncate">
+                {user.email}
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-xs">
-              <dt className="text-muted-foreground">User name</dt>
-              <dd>{user.name}</dd>
-              <dt className="text-muted-foreground">Member since</dt>
-              <dd className="tabular-nums">{formatDate(user.created)}</dd>
-              <dt className="text-muted-foreground">Roles</dt>
-              <dd className="flex flex-wrap gap-1">
-                {access.isSuperuser && <Badge>Superuser</Badge>}
-                {roles.map((role) => (
-                  <Badge key={role} variant="secondary">
-                    {role}
-                  </Badge>
-                ))}
-                {!access.isSuperuser && !roles.length && <span className="text-muted-foreground">None</span>}
-              </dd>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
+              {details.map(([label, value]) => (
+                <div key={label} className="contents">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 truncate">
+                    {value || <span className="text-muted-foreground">—</span>}
+                  </dd>
+                </div>
+              ))}
             </dl>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card>
           <CardHeader>
-            <CardTitle>Record access</CardTitle>
-            <CardDescription>What you can do with each kind of record.</CardDescription>
+            <CardTitle>Roles</CardTitle>
+            <CardDescription>
+              {access.isSuperuser
+                ? "Superuser: full access to everything."
+                : "Roles decide what you can see and change."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Record type</TableHead>
-                  {actions.map((action) => (
-                    <TableHead key={action} className="text-center capitalize">
-                      {action}
-                    </TableHead>
+            {roles.length || access.isSuperuser ? (
+              <ul className="flex flex-wrap gap-1.5">
+                {access.isSuperuser && (
+                  <li>
+                    <Badge>superuser</Badge>
+                  </li>
+                )}
+                {roles
+                  .filter((role) => role !== "superuser")
+                  .map((role) => (
+                    <li key={role}>
+                      <Badge variant="secondary">{role}</Badge>
+                    </li>
                   ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {templates.map(([key, template]) => (
-                  <TableRow key={key}>
-                    <TableCell className="font-medium">{template.label}</TableCell>
-                    {actions.map((action) => (
-                      <TableCell key={action} className="text-center">
-                        {template[action] ? (
-                          <Badge variant="secondary">Yes</Badge>
-                        ) : (
-                          <span className="text-muted-foreground">No</span>
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No roles.</p>
+            )}
           </CardContent>
         </Card>
       </div>

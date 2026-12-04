@@ -11,7 +11,9 @@ description: Workflows for managing the ProcessWire schema (fields, templates, r
   constants, hook files). `site/modules/Blueprint/migrations/` has one working example per type.
 - `site/modules/MigrationHelper/AGENTS.md`: module `migrations/` folders (names without prefix,
   shared definitions and ownership, `renamedFrom`, run order).
-- `site/RockMigrations/`: site-wide examples (`fields/summary.php`, `templates/basic-page.php`).
+- `site/modules/Framework/migrations/`: P3's own schema (home page settings, `summary`, user
+  profile fields `first_name`, `last_name`, `phone`). `site/RockMigrations/` is for the
+  project's own schema and its languages (`beforeAssets.php`).
 - RockMigrations docs: `site/modules/RockMigrations/docs/` (`config-migrations/`,
   `config-migrations-hooks/`, `repeaters/`, …). The method reference is the source of
   `site/modules/RockMigrations/RockMigrations.module.php` (`createField`, `setFieldData`,
@@ -86,7 +88,7 @@ Module files are only watched while the module is installed.
 
 ## 1. Add or change a field
 
-1. **Pick the location:** site-wide → `site/RockMigrations/fields/`. Part of a module →
+1. **Pick the location:** project-wide → `site/RockMigrations/fields/`. Part of a module →
    `site/modules/{Module}/migrations/fields/`.
 2. **Name the file** after the field, in lowercase with underscores (`hero_image.php`). Field names
    allow `[a-z0-9_]` only. Never set `'name'` in the array: the file name is the name, and a
@@ -266,7 +268,8 @@ Follow `site/modules/Blueprint/`:
   `email`) and use it in every template that needs it; don't create prefixed copies per module.
   Per-template label, description, notes, required, rows or columnWidth go in the template's
   field context: `'fields' => ['summary' => ['description' => '…']]`. Check whether the field
-  exists (`site/RockMigrations/fields/`, other modules' `migrations/fields/`) before adding one.
+  exists (`site/RockMigrations/fields/`, `Framework/migrations/fields/`, other modules'
+  `migrations/fields/`) before adding one.
 - Specific names only for a field or template that belongs to this module alone
   (`activity_entry`, `invoice_number`): templates often, fields rarely. Permissions and roles
   are specific (`blueprint-manage`).

@@ -6,6 +6,13 @@ App (PWA).
 - The ProcessWire admin's user menu gets **Office** and **App** links, opening in a new tab.
 - Office reads its shell data (site name, logo, settings page, links to the admin and the
   App) from `GET /api/framework/office/`.
+- Owns the schema every P3 project has (`migrations/`): the home page settings (project name,
+  logo, accent color), the shared `summary` field, and the user profile fields **First name**,
+  **Last name** and **Phone** (on the user template).
+- Role **administrator** for the client's project owner: every feature in Office and the API,
+  including features added later, but not the ProcessWire admin. Features can be withheld
+  from administrators in the module settings (*Withhold from administrators*).
+- Only superusers (developers) can use the ProcessWire admin; everyone else is sent to Office.
 
 ## Install
 
